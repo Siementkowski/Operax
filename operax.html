@@ -1,0 +1,3347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OperaX · Dimensionamento Operacional</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.7.1/jspdf.plugin.autotable.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN SYSTEM — TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --sidebar-w: 256px;
+  --header-h: 60px;
+
+  /* Cores */
+  --c-sidebar:        #0c1222;
+  --c-sidebar-hover:  rgba(255,255,255,.06);
+  --c-sidebar-active: rgba(59,130,246,.18);
+  --c-accent:         #3b82f6;
+  --c-accent-hover:   #2563eb;
+  --c-accent-glow:    rgba(59,130,246,.25);
+
+  --c-bg:       #f0f4f8;
+  --c-surface:  #ffffff;
+  --c-surface2: #f8fafc;
+  --c-border:   #e2e8f0;
+  --c-borderL:  #f1f5f9;
+
+  --c-tx1:  #0f172a;
+  --c-tx2:  #475569;
+  --c-tx3:  #94a3b8;
+  --c-txW:  #ffffff;
+
+  --c-ok:   #10b981;
+  --c-warn: #f59e0b;
+  --c-err:  #ef4444;
+  --c-info: #06b6d4;
+
+  /* Sombras */
+  --sh-sm: 0 1px 3px rgba(0,0,0,.06);
+  --sh-md: 0 4px 12px rgba(0,0,0,.08);
+  --sh-lg: 0 8px 24px rgba(0,0,0,.10);
+  --sh-xl: 0 16px 48px rgba(0,0,0,.14);
+
+  /* Radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+
+  /* Transições */
+  --t-fast:   150ms ease;
+  --t-normal: 250ms ease;
+}
+
+/* ═══════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--c-bg);
+  color: var(--c-tx1);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; }
+a { text-decoration: none; color: inherit; }
+
+/* ═══════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════ */
+.app { display: flex; min-height: 100vh; }
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--c-sidebar);
+  position: fixed; top: 0; left: 0;
+  height: 100vh;
+  display: flex; flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Logo */
+.sb-logo {
+  padding: 22px 18px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  flex-shrink: 0;
+}
+.sb-logo-inner { display: flex; align-items: center; gap: 10px; }
+.sb-logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.sb-logo-icon svg { width: 18px; height: 18px; }
+.sb-logo-name {
+  font-size: 17px; font-weight: 800;
+  color: #fff; letter-spacing: -0.5px; line-height: 1;
+}
+.sb-logo-tag {
+  font-size: 9px; font-weight: 600;
+  color: rgba(255,255,255,.30);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  margin-top: 2px;
+}
+
+/* Nav sections */
+.sb-section { padding: 18px 10px 6px; }
+.sb-section-label {
+  font-size: 9px; font-weight: 700;
+  color: rgba(255,255,255,.22);
+  text-transform: uppercase; letter-spacing: 1.8px;
+  padding: 0 8px; margin-bottom: 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: rgba(255,255,255,.48);
+  font-size: 13px; font-weight: 500;
+  transition: all var(--t-fast);
+  user-select: none;
+  margin-bottom: 1px;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover {
+  background: var(--c-sidebar-hover);
+  color: rgba(255,255,255,.82);
+}
+.nav-item.active {
+  background: var(--c-sidebar-active);
+  color: #60a5fa;
+  border-left-color: var(--c-accent);
+}
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 9px; font-weight: 700;
+  padding: 1px 6px; border-radius: 10px;
+}
+
+/* Footer */
+.sb-footer {
+  margin-top: auto;
+  padding: 14px 10px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  flex-shrink: 0;
+}
+.sb-client {
+  padding: 10px 12px;
+  background: rgba(255,255,255,.04);
+  border-radius: 8px; cursor: pointer;
+  transition: background var(--t-fast);
+}
+.sb-client:hover { background: rgba(255,255,255,.07); }
+.sb-client-label {
+  font-size: 9px; font-weight: 700;
+  color: rgba(255,255,255,.28);
+  text-transform: uppercase; letter-spacing: 1.2px;
+}
+.sb-client-name {
+  font-size: 12px; font-weight: 500;
+  color: rgba(255,255,255,.65);
+  margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN
+═══════════════════════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex; flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════
+   TOP HEADER
+═══════════════════════════════════════════════ */
+.topbar {
+  height: var(--header-h);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  position: sticky; top: 0; z-index: 50;
+  flex-shrink: 0;
+}
+.topbar-left {}
+.topbar-module {
+  font-size: 16px; font-weight: 700;
+  color: var(--c-tx1); letter-spacing: -0.3px;
+}
+.topbar-crumb {
+  font-size: 11px; color: var(--c-tx3); margin-top: 1px;
+}
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.save-ind {
+  font-size: 11px; color: var(--c-tx3);
+  display: flex; align-items: center; gap: 5px;
+}
+.save-ind.saved { color: var(--c-ok); }
+.save-ind svg { width: 12px; height: 12px; }
+
+/* ═══════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 15px;
+  border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 600;
+  border: none; outline: none;
+  cursor: pointer;
+  transition: all var(--t-fast);
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+.btn svg { width: 13px; height: 13px; }
+.btn-primary { background: var(--c-accent); color: #fff; }
+.btn-primary:hover {
+  background: var(--c-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--c-accent-glow);
+}
+.btn-secondary {
+  background: var(--c-surface); color: var(--c-tx2);
+  border: 1px solid var(--c-border);
+}
+.btn-secondary:hover { background: var(--c-surface2); }
+.btn-ghost { background: transparent; color: var(--c-tx2); }
+.btn-ghost:hover { background: var(--c-surface2); }
+.btn-success { background: var(--c-ok); color: #fff; }
+.btn-success:hover { background: #059669; }
+.btn-danger { background: var(--c-err); color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-sm { padding: 5px 11px; font-size: 11px; }
+.btn-icon { padding: 8px; }
+
+/* ═══════════════════════════════════════════════
+   MODULE CONTENT
+═══════════════════════════════════════════════ */
+.module {
+  flex: 1;
+  padding: 28px;
+  display: none;
+  animation: fadeUp .25s ease forwards;
+}
+.module.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════════════ */
+.sec-head { margin-bottom: 24px; }
+.sec-title {
+  font-size: 20px; font-weight: 700;
+  color: var(--c-tx1); letter-spacing: -0.4px;
+}
+.sec-sub {
+  font-size: 13px; color: var(--c-tx3);
+  margin-top: 3px; font-weight: 400;
+}
+.sec-actions { display: flex; gap: 8px; }
+
+/* ═══════════════════════════════════════════════
+   GRID
+═══════════════════════════════════════════════ */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
+.span2 { grid-column: span 2; }
+.span3 { grid-column: span 3; }
+
+/* ═══════════════════════════════════════════════
+   PANEL
+═══════════════════════════════════════════════ */
+.panel {
+  background: var(--c-surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+}
+.panel-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--c-borderL);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title { font-size: 13px; font-weight: 700; color: var(--c-tx1); }
+.panel-sub { font-size: 11px; color: var(--c-tx3); margin-top: 2px; }
+.panel-body { padding: 22px; }
+.panel-body-tight { padding: 0; }
+
+/* ═══════════════════════════════════════════════
+   KPI STRIP
+═══════════════════════════════════════════════ */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--c-surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.kpi-item {
+  padding: 20px 22px;
+  border-right: 1px solid var(--c-borderL);
+  transition: background var(--t-fast);
+}
+.kpi-item:last-child { border-right: none; }
+.kpi-item:hover { background: var(--c-surface2); }
+.kpi-label {
+  font-size: 10px; font-weight: 700;
+  color: var(--c-tx3);
+  text-transform: uppercase; letter-spacing: .9px;
+  margin-bottom: 8px;
+}
+.kpi-value {
+  font-size: 28px; font-weight: 700;
+  color: var(--c-tx1); letter-spacing: -1.5px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-unit {
+  font-size: 12px; font-weight: 400;
+  color: var(--c-tx3); margin-left: 3px;
+}
+.kpi-sub {
+  font-size: 11px; color: var(--c-tx3);
+  margin-top: 5px; display: flex; align-items: center; gap: 4px;
+}
+.kpi-sub.ok  { color: var(--c-ok); }
+.kpi-sub.warn{ color: var(--c-warn); }
+.kpi-sub.err { color: var(--c-err); }
+
+/* ═══════════════════════════════════════════════
+   OVERVIEW HERO
+═══════════════════════════════════════════════ */
+.hero {
+  background: linear-gradient(130deg, #0c1222 0%, #1a3050 55%, #0c1222 100%);
+  border-radius: var(--r-lg);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 240px; height: 240px;
+  background: radial-gradient(circle, rgba(59,130,246,.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-label {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 2.5px;
+  color: rgba(255,255,255,.35); margin-bottom: 10px;
+}
+.hero-title {
+  font-size: 22px; font-weight: 700;
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+.hero-sub {
+  font-size: 13px; color: rgba(255,255,255,.50);
+  margin-top: 5px;
+}
+.hero-meta {
+  display: flex; gap: 28px;
+  margin-top: 20px; padding-top: 18px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  flex-wrap: wrap;
+}
+.hero-meta-item {}
+.hero-meta-label {
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.2px;
+  color: rgba(255,255,255,.30);
+}
+.hero-meta-value {
+  font-size: 13px; font-weight: 600;
+  color: rgba(255,255,255,.75); margin-top: 2px;
+}
+
+/* ═══════════════════════════════════════════════
+   FORMS
+═══════════════════════════════════════════════ */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 11px; font-weight: 700;
+  color: var(--c-tx2);
+  margin-bottom: 5px;
+  text-transform: uppercase; letter-spacing: .6px;
+}
+.form-ctrl {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--c-tx1);
+  background: var(--c-surface);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  outline: none;
+  appearance: none;
+}
+.form-ctrl:focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(59,130,246,.10);
+}
+.form-ctrl::placeholder { color: var(--c-tx3); }
+select.form-ctrl {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  padding-right: 32px;
+  cursor: pointer;
+}
+.form-hint { font-size: 11px; color: var(--c-tx3); margin-top: 4px; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; }
+
+/* ═══════════════════════════════════════════════
+   TABELAS (genéricas)
+═══════════════════════════════════════════════ */
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl thead th {
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--c-tx3);
+  padding: 9px 13px;
+  background: var(--c-surface2);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left; white-space: nowrap;
+}
+.tbl tbody tr {
+  border-bottom: 1px solid var(--c-borderL);
+  transition: background var(--t-fast);
+}
+.tbl tbody tr:hover { background: var(--c-surface2); }
+.tbl tbody tr:last-child { border-bottom: none; }
+.tbl td { padding: 11px 13px; vertical-align: middle; }
+.tbl-total td {
+  font-weight: 700; background: var(--c-surface2);
+  border-top: 2px solid var(--c-border) !important;
+}
+
+/* ═══════════════════════════════════════════════
+   CHIPS / BADGES
+═══════════════════════════════════════════════ */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: 10px; font-weight: 600;
+}
+.chip-blue   { background: rgba(59,130,246,.10);  color: #3b82f6; }
+.chip-green  { background: rgba(16,185,129,.10);  color: #10b981; }
+.chip-amber  { background: rgba(245,158,11,.10);  color: #f59e0b; }
+.chip-red    { background: rgba(239,68,68,.10);   color: #ef4444; }
+.chip-slate  { background: rgba(148,163,184,.12); color: #64748b; }
+.chip-purple { background: rgba(168,85,247,.10);  color: #a855f7; }
+.chip-pink   { background: rgba(236,72,153,.10);  color: #ec4899; }
+.chip-cyan   { background: rgba(6,182,212,.10);   color: #06b6d4; }
+
+/* Status badge maior */
+.status-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.sb-ok   { background: rgba(16,185,129,.10); color: #059669; }
+.sb-warn { background: rgba(245,158,11,.10); color: #d97706; }
+.sb-err  { background: rgba(239,68,68,.10);  color: #dc2626; }
+
+/* ═══════════════════════════════════════════════
+   PROGRESS / LOAD BAR
+═══════════════════════════════════════════════ */
+.bar-track {
+  background: var(--c-borderL);
+  border-radius: 10px; overflow: hidden;
+}
+.bar-fill { height: 100%; border-radius: 10px; transition: width .4s ease; }
+.bar-ok   { background: var(--c-ok); }
+.bar-warn { background: var(--c-warn); }
+.bar-err  { background: var(--c-err); }
+.bar-blue { background: var(--c-accent); }
+
+.load-row { display: flex; align-items: center; gap: 10px; }
+.load-row .bar-track { flex: 1; height: 7px; }
+.load-pct {
+  font-size: 11px; font-weight: 700;
+  min-width: 38px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════════════════════════════════════
+   AREA TYPE COLOR MAP
+═══════════════════════════════════════════════ */
+.at-escritorio { background: rgba(99,102,241,.10); color: #6366f1; }
+.at-banheiro   { background: rgba(6,182,212,.10);  color: #06b6d4; }
+.at-hospitalar { background: rgba(239,68,68,.10);  color: #ef4444; }
+.at-corredor   { background: rgba(148,163,184,.12);color: #64748b; }
+.at-vidro      { background: rgba(14,165,233,.10); color: #0ea5e9; }
+.at-externa    { background: rgba(34,197,94,.10);  color: #22c55e; }
+.at-industria  { background: rgba(245,158,11,.10); color: #f59e0b; }
+.at-clinica    { background: rgba(236,72,153,.10); color: #ec4899; }
+.at-condominio { background: rgba(168,85,247,.10); color: #a855f7; }
+.at-outro      { background: rgba(148,163,184,.12);color: #64748b; }
+
+/* ═══════════════════════════════════════════════
+   ALERTS
+═══════════════════════════════════════════════ */
+.alert {
+  display: flex; gap: 11px;
+  padding: 13px 16px;
+  border-radius: var(--r-md);
+  font-size: 12px; line-height: 1.5;
+}
+.alert-info    { background: rgba(6,182,212,.06);  border-left: 3px solid #06b6d4; color: #0e7490; }
+.alert-ok      { background: rgba(16,185,129,.06); border-left: 3px solid #10b981; color: #065f46; }
+.alert-warn    { background: rgba(245,158,11,.06); border-left: 3px solid #f59e0b; color: #92400e; }
+.alert-err     { background: rgba(239,68,68,.06);  border-left: 3px solid #ef4444; color: #991b1b; }
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--t-normal);
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--c-surface);
+  border-radius: var(--r-xl);
+  width: 520px; max-width: 96vw;
+  max-height: 88vh; overflow-y: auto;
+  box-shadow: var(--sh-xl);
+  transform: scale(.96) translateY(8px);
+  transition: transform var(--t-normal);
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-head {
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid var(--c-border);
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.modal-title { font-size: 16px; font-weight: 700; color: var(--c-tx1); }
+.modal-sub { font-size: 12px; color: var(--c-tx3); margin-top: 2px; }
+.modal-body { padding: 22px 26px; }
+.modal-foot {
+  padding: 14px 26px;
+  border-top: 1px solid var(--c-border);
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+
+/* ═══════════════════════════════════════════════
+   NOTIFICATION TOAST
+═══════════════════════════════════════════════ */
+.toast {
+  position: fixed; top: 18px; right: 18px; z-index: 500;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 13px 16px;
+  box-shadow: var(--sh-xl);
+  display: flex; align-items: center; gap: 10px;
+  min-width: 270px;
+  transform: translateX(120%);
+  transition: transform var(--t-normal);
+}
+.toast.show { transform: translateX(0); }
+.toast-icon {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.toast-icon.ok   { background: rgba(16,185,129,.12); color: var(--c-ok); }
+.toast-icon.warn { background: rgba(245,158,11,.12); color: var(--c-warn); }
+.toast-icon.err  { background: rgba(239,68,68,.12);  color: var(--c-err); }
+.toast-icon.info { background: rgba(59,130,246,.12); color: var(--c-accent); }
+.toast-icon svg  { width: 14px; height: 14px; }
+.toast-text {}
+.toast-title { font-size: 12px; font-weight: 700; color: var(--c-tx1); }
+.toast-msg   { font-size: 11px; color: var(--c-tx3); margin-top: 1px; }
+
+/* ═══════════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════════ */
+.empty {
+  text-align: center; padding: 56px 20px;
+}
+.empty-icon {
+  width: 52px; height: 52px;
+  background: var(--c-surface2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px;
+}
+.empty-icon svg { width: 22px; height: 22px; color: var(--c-tx3); }
+.empty-title { font-size: 14px; font-weight: 600; color: var(--c-tx1); margin-bottom: 6px; }
+.empty-desc  { font-size: 12px; color: var(--c-tx3); max-width: 300px; margin: 0 auto 18px; }
+
+/* ═══════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════ */
+.divider { height: 1px; background: var(--c-border); margin: 20px 0; }
+
+/* ═══════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ═══════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════ */
+.flex   { display: flex; }
+.flex-col { flex-direction: column; }
+.items-c { align-items: center; }
+.jus-b   { justify-content: space-between; }
+.gap-6   { gap: 6px; }
+.gap-8   { gap: 8px; }
+.gap-12  { gap: 12px; }
+.gap-16  { gap: 16px; }
+.gap-20  { gap: 20px; }
+.mt-4  { margin-top: 4px; }
+.mt-8  { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mt-24 { margin-top: 24px; }
+.mb-8  { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-20 { margin-bottom: 20px; }
+.mb-24 { margin-bottom: 24px; }
+.w-full  { width: 100%; }
+.hidden  { display: none !important; }
+.tx-r    { text-align: right; }
+.tx-c    { text-align: center; }
+.tx-muted { color: var(--c-tx3); }
+.tx-ok    { color: var(--c-ok); }
+.tx-warn  { color: var(--c-warn); }
+.tx-err   { color: var(--c-err); }
+.fw-7    { font-weight: 700; }
+.fnum    { font-variant-numeric: tabular-nums; }
+
+/* ═══════════════════════════════════════════════
+   NUMBERED LIST
+═══════════════════════════════════════════════ */
+.num-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--c-borderL);
+}
+.num-row:last-child { border-bottom: none; }
+.num-rank {
+  width: 22px; height: 22px; border-radius: 5px;
+  background: var(--c-surface2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: var(--c-tx3);
+  flex-shrink: 0;
+}
+.num-content { flex: 1; min-width: 0; }
+.num-name { font-size: 12px; font-weight: 600; color: var(--c-tx1); }
+.num-sub  { font-size: 10px; color: var(--c-tx3); margin-top: 1px; }
+.num-bar  { width: 80px; }
+.num-val  { font-size: 12px; font-weight: 700; color: var(--c-tx1); font-variant-numeric: tabular-nums; }
+
+/* ═══════════════════════════════════════════════
+   INSIGHT BOX
+═══════════════════════════════════════════════ */
+.insight {
+  background: linear-gradient(135deg, rgba(59,130,246,.05), rgba(99,102,241,.05));
+  border: 1px solid rgba(59,130,246,.15);
+  border-radius: var(--r-md);
+  padding: 14px 18px;
+}
+.insight-title {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--c-accent); margin-bottom: 7px;
+}
+.insight-line {
+  font-size: 12px; color: var(--c-tx2);
+  display: flex; align-items: flex-start; gap: 7px;
+  margin-bottom: 4px;
+}
+.insight-line::before { content: '→'; color: var(--c-accent); font-weight: 700; flex-shrink: 0; }
+.insight-line:last-child { margin-bottom: 0; }
+
+/* ═══════════════════════════════════════════════
+   LOADING SPINNER
+═══════════════════════════════════════════════ */
+.spin {
+  width: 13px; height: 13px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ════════════════════════════════════════
+       SIDEBAR
+  ════════════════════════════════════════ -->
+  <aside class="sidebar">
+
+    <div class="sb-logo">
+      <div class="sb-logo-inner">
+        <div class="sb-logo-icon">
+          <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 5h14M3 10h10M3 15h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="sb-logo-name">OperaX</div>
+          <div class="sb-logo-tag">Eng. Operacional</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-label">Principal</div>
+      <div class="nav-item active" data-module="overview" onclick="nav('overview',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Visão Geral
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-label">Dados</div>
+      <div class="nav-item" data-module="config" onclick="nav('config',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Configuração
+        <span class="nav-badge" id="nb-areas">0</span>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-label">Análise</div>
+      <div class="nav-item" data-module="analysis" onclick="nav('analysis',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Dimensionamento
+      </div>
+      <div class="nav-item" data-module="schedule" onclick="nav('schedule',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Cronograma
+      </div>
+      <div class="nav-item" data-module="scenarios" onclick="nav('scenarios',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Cenários
+        <span class="nav-badge" id="nb-scenarios">0</span>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-label">Saída</div>
+      <div class="nav-item" data-module="report" onclick="nav('report',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Relatório PDF
+      </div>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sb-client" onclick="nav('config',document.querySelector('[data-module=config]'))">
+        <div class="sb-client-label">Projeto Ativo</div>
+        <div class="sb-client-name" id="sb-client-name">Nenhum projeto</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ════════════════════════════════════════
+       MAIN
+  ════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-module" id="topbar-module">Visão Geral</div>
+        <div class="topbar-crumb" id="topbar-crumb">OperaX · Dimensionamento Operacional de Facilities</div>
+      </div>
+      <div class="topbar-right">
+        <div class="save-ind" id="save-ind">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salvo
+        </div>
+        <button class="btn btn-secondary" onclick="exportJSON()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar JSON
+        </button>
+        <button class="btn btn-primary" id="btn-pdf" onclick="generatePDF()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Gerar PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- ── MÓDULO: Visão Geral ── -->
+    <section class="module active" id="module-overview"></section>
+
+    <!-- ── MÓDULO: Configuração ── -->
+    <section class="module" id="module-config"></section>
+
+    <!-- ── MÓDULO: Análise ── -->
+    <section class="module" id="module-analysis"></section>
+
+    <!-- ── MÓDULO: Cronograma ── -->
+    <section class="module" id="module-schedule"></section>
+
+    <!-- ── MÓDULO: Cenários ── -->
+    <section class="module" id="module-scenarios"></section>
+
+    <!-- ── MÓDULO: Relatório ── -->
+    <section class="module" id="module-report"></section>
+
+  </main>
+</div>
+
+<!-- ════════════════════════════════════════
+     MODAL — Cenário
+════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-scenario">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Novo Cenário</div>
+        <div class="modal-sub">Simule variações operacionais e compare resultados</div>
+      </div>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="closeModal('modal-scenario')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-scenario-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('modal-scenario')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveScenario()">Salvar Cenário</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TOAST
+════════════════════════════════════════ -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <div class="toast-text">
+    <div class="toast-title" id="toast-title"></div>
+    <div class="toast-msg"   id="toast-msg"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════
+   CONSTANTES — TIPOS DE ÁREA
+═══════════════════════════════════════════════ */
+const AREA_TYPES = {
+  escritorio: { label: 'Escritório',      productivity: 350, complexity: 1.0, colorClass: 'at-escritorio', hex: '#6366f1' },
+  banheiro:   { label: 'Banheiro',        productivity:  45, complexity: 2.0, colorClass: 'at-banheiro',   hex: '#06b6d4' },
+  hospitalar: { label: 'Área Hospitalar', productivity: 120, complexity: 2.5, colorClass: 'at-hospitalar', hex: '#ef4444' },
+  corredor:   { label: 'Corredor',        productivity: 450, complexity: 0.8, colorClass: 'at-corredor',   hex: '#64748b' },
+  vidro:      { label: 'Vidro/Fachada',   productivity:  40, complexity: 2.2, colorClass: 'at-vidro',      hex: '#0ea5e9' },
+  externa:    { label: 'Área Externa',    productivity: 600, complexity: 0.7, colorClass: 'at-externa',    hex: '#22c55e' },
+  industria:  { label: 'Indústria',       productivity: 200, complexity: 1.8, colorClass: 'at-industria',  hex: '#f59e0b' },
+  clinica:    { label: 'Clínica',         productivity: 150, complexity: 2.2, colorClass: 'at-clinica',    hex: '#ec4899' },
+  condominio: { label: 'Condomínio',      productivity: 400, complexity: 1.0, colorClass: 'at-condominio', hex: '#a855f7' },
+  outro:      { label: 'Outro',           productivity: 300, complexity: 1.0, colorClass: 'at-outro',      hex: '#94a3b8' },
+};
+
+const COMPLEXITY_LABELS = {
+  0.7: 'Muito Baixa', 0.8: 'Baixa', 1.0: 'Normal',
+  1.5: 'Média', 1.8: 'Alta', 2.0: 'Muito Alta',
+  2.2: 'Crítica', 2.5: 'Máxima',
+};
+
+const MODULE_NAMES = {
+  overview:  'Visão Geral',
+  config:    'Configuração',
+  analysis:  'Dimensionamento',
+  schedule:  'Cronograma Operacional',
+  scenarios: 'Cenários',
+  report:    'Relatório PDF',
+};
+
+/* ═══════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════ */
+let AppState = {
+  currentModule: 'overview',
+  project: {
+    client:      '',
+    unit:        '',
+    responsible: '',
+    date:        new Date().toISOString().slice(0,10),
+    notes:       '',
+  },
+  operation: {
+    workday:          8,
+    effectiveTime:    7,
+    breaks:           0.5,
+    displacement:     0.5,
+    startTime:        '07:00',
+    salary:           2500,
+    benefits:         1200,
+    uniformCost:      200,
+    equipmentCost:    300,
+    suppliesCostPerM2: 0.50,
+    overhead:         0.20,
+  },
+  areas: [],
+  scenarios: [],
+  _areaIdCounter: 1,
+  _scenarioIdCounter: 1,
+};
+
+/* ═══════════════════════════════════════════════
+   PERSISTÊNCIA — LocalStorage
+═══════════════════════════════════════════════ */
+function saveState() {
+  try {
+    localStorage.setItem('operax_v1', JSON.stringify(AppState));
+    setSaveInd(true);
+  } catch(e) { /* quota exceeded */ }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('operax_v1');
+    if (raw) {
+      const saved = JSON.parse(raw);
+      AppState = Object.assign(AppState, saved);
+    }
+  } catch(e) { /* ignore */ }
+}
+
+function setSaveInd(ok) {
+  const el = document.getElementById('save-ind');
+  if (!el) return;
+  el.className = 'save-ind' + (ok ? ' saved' : '');
+  el.querySelector('svg + span') && (el.querySelector('span').textContent = ok ? 'Salvo' : 'Alterado');
+}
+
+/* ═══════════════════════════════════════════════
+   ENGINE — CÁLCULOS
+═══════════════════════════════════════════════ */
+
+/** Métricas de uma única área */
+function calcArea(area) {
+  const cfg  = AREA_TYPES[area.type] || AREA_TYPES.outro;
+  const prod = parseFloat(area.productivity) || cfg.productivity;
+  const cmplx = parseFloat(area.complexity)  || cfg.complexity;
+  const m2   = parseFloat(area.area)         || 0;
+  const freq = parseFloat(area.frequency)    || 1;
+  const jeff = parseFloat(AppState.operation.effectiveTime) || 7;
+
+  const prodEff        = prod / cmplx;                  // m²/h ajustado
+  const hrsPerClean    = m2 / prodEff;                  // h por limpeza
+  const hrsDayTotal    = hrsPerClean * freq;            // h/dia (todas passagens)
+  const colaborNeeded  = hrsDayTotal / jeff;            // colaboradores fracionados
+  const colaborReq     = Math.ceil(colaborNeeded);      // colaboradores inteiros
+  const utilizRate     = colaborReq > 0 ? (colaborNeeded / colaborReq) * 100 : 0;
+  const horasDisp      = colaborReq * jeff;
+  const idle           = horasDisp - hrsDayTotal;
+
+  return {
+    id:            area.id,
+    name:          area.name || 'Área sem nome',
+    type:          area.type,
+    typeLabel:     cfg.label,
+    m2,
+    freq,
+    prod,
+    cmplx,
+    prodEff:       +prodEff.toFixed(2),
+    hrsPerClean:   +hrsPerClean.toFixed(3),
+    hrsDayTotal:   +hrsDayTotal.toFixed(3),
+    colaborNeeded: +colaborNeeded.toFixed(3),
+    colaborReq,
+    utilizRate:    +utilizRate.toFixed(1),
+    idle:          +idle.toFixed(3),
+    colorClass:    cfg.colorClass,
+    hex:           cfg.hex,
+  };
+}
+
+/** Resultado global do projeto */
+function calcAll() {
+  const validAreas = AppState.areas.filter(a => parseFloat(a.area) > 0 && parseFloat(a.productivity) > 0);
+
+  if (validAreas.length === 0) {
+    return { empty: true };
+  }
+
+  const metrics = validAreas.map(calcArea);
+
+  const op = AppState.operation;
+  const jeff   = parseFloat(op.effectiveTime) || 7;
+  const salary = parseFloat(op.salary)  || 0;
+  const benefts= parseFloat(op.benefits) || 0;
+
+  // Totais
+  const totalM2          = metrics.reduce((s, m) => s + m.m2, 0);
+  const totalHrsNeeded   = metrics.reduce((s, m) => s + m.hrsDayTotal, 0);
+  const colaborFrac      = totalHrsNeeded / jeff;
+  const totalColabors    = Math.ceil(colaborFrac);
+  const totalCapacity    = totalColabors * jeff;
+  const loadRate         = totalCapacity > 0 ? (totalHrsNeeded / totalCapacity) * 100 : 0;
+  const idleTotal        = totalCapacity - totalHrsNeeded;
+
+  // Produtividade média ponderada por área
+  const prodMedia = totalM2 > 0
+    ? metrics.reduce((s, m) => s + m.prod * m.m2, 0) / totalM2
+    : 0;
+
+  // Custos mensais (base 22 dias úteis)
+  const personCostUnit  = salary + benefts;
+  const personCostTotal = totalColabors * personCostUnit;
+  const suppliesCost    = totalM2 * (parseFloat(op.suppliesCostPerM2) || 0);
+  const uniformCostMo   = totalColabors * (parseFloat(op.uniformCost) || 0) / 12;
+  const equipCost       = parseFloat(op.equipmentCost) || 0;
+  const subtotal        = personCostTotal + suppliesCost + uniformCostMo + equipCost;
+  const overheadCost    = subtotal * (parseFloat(op.overhead) || 0);
+  const totalCostMo     = subtotal + overheadCost;
+  const costPerM2       = totalM2 > 0 ? totalCostMo / totalM2 : 0;
+  const hrsWorkMonth    = totalColabors * jeff * 22;
+  const costPerHr       = hrsWorkMonth > 0 ? totalCostMo / hrsWorkMonth : 0;
+
+  // Status operacional
+  let opStatus = 'ok';
+  if (loadRate > 95) opStatus = 'err';
+  else if (loadRate > 85) opStatus = 'warn';
+
+  return {
+    empty: false,
+    metrics,
+    totalM2:       +totalM2.toFixed(2),
+    totalHrsNeeded:+totalHrsNeeded.toFixed(2),
+    colaborFrac:   +colaborFrac.toFixed(2),
+    totalColabors,
+    totalCapacity: +totalCapacity.toFixed(2),
+    loadRate:      +loadRate.toFixed(1),
+    idleTotal:     +idleTotal.toFixed(2),
+    prodMedia:     +prodMedia.toFixed(0),
+    personCostTotal:+personCostTotal.toFixed(2),
+    suppliesCost:  +suppliesCost.toFixed(2),
+    uniformCostMo: +uniformCostMo.toFixed(2),
+    equipCost:     +equipCost.toFixed(2),
+    subtotal:      +subtotal.toFixed(2),
+    overheadCost:  +overheadCost.toFixed(2),
+    totalCostMo:   +totalCostMo.toFixed(2),
+    costPerM2:     +costPerM2.toFixed(2),
+    costPerHr:     +costPerHr.toFixed(2),
+    opStatus,
+  };
+}
+
+/** Algoritmo de alocação para cronograma */
+function calcSchedule() {
+  const res = calcAll();
+  if (res.empty) return { collaborators: [], startH: 7 };
+
+  const op  = AppState.operation;
+  const [sh, sm] = (op.startTime || '07:00').split(':').map(Number);
+  const startH   = sh + sm / 60;
+  const jeff     = parseFloat(op.effectiveTime) || 7;
+  const workEnd  = startH + jeff;
+
+  // Cria slots de colaboradores
+  const collaborators = Array.from({ length: res.totalColabors }, (_, i) => ({
+    id: i + 1,
+    name: `Colaborador ${String(i + 1).padStart(2, '0')}`,
+    tasks: [],
+    curH: startH,
+  }));
+
+  // Gera tarefas (área × frequência)
+  const tasks = [];
+  AppState.areas
+    .filter(a => parseFloat(a.area) > 0 && parseFloat(a.productivity) > 0)
+    .forEach(area => {
+      const m   = calcArea(area);
+      for (let f = 0; f < m.freq; f++) {
+        tasks.push({
+          areaId:    area.id,
+          areaName:  m.name,
+          type:      m.type,
+          hex:       m.hex,
+          duration:  m.hrsPerClean,
+          pass:      f + 1,
+          totalPass: m.freq,
+        });
+      }
+    });
+
+  // Ordena maior → menor (melhor distribuição)
+  tasks.sort((a, b) => b.duration - a.duration);
+
+  // Greedy: atribui ao colaborador com menor carga atual
+  tasks.forEach(task => {
+    const col = collaborators.reduce((min, c) => c.curH < min.curH ? c : min);
+    const s = col.curH;
+    const e = s + task.duration;
+    col.tasks.push({ ...task, startH: s, endH: Math.min(e, workEnd + 0.25) });
+    col.curH = e;
+  });
+
+  return { collaborators, startH, workEnd };
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS — FORMAT
+═══════════════════════════════════════════════ */
+const fmtBRL = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtNum = (v, d=1) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtM2  = v => fmtNum(v, 0) + ' m²';
+
+function hrsToTime(h) {
+  const hh = Math.floor(h);
+  const mm = Math.round((h - hh) * 60);
+  return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+}
+
+function loadBarColor(pct) {
+  if (pct >= 96) return 'bar-err';
+  if (pct >= 86) return 'bar-warn';
+  return 'bar-ok';
+}
+
+function statusBadge(loadRate) {
+  if (loadRate >= 96) return `<span class="status-badge sb-err">Sobrecarga</span>`;
+  if (loadRate >= 86) return `<span class="status-badge sb-warn">Atenção</span>`;
+  return `<span class="status-badge sb-ok">Operacional</span>`;
+}
+
+function areaTypeSelect(selected = 'escritorio') {
+  return Object.entries(AREA_TYPES)
+    .map(([k, v]) => `<option value="${k}" ${k===selected?'selected':''}>${v.label}</option>`)
+    .join('');
+}
+
+/* ═══════════════════════════════════════════════
+   GERENCIAR ÁREAS
+═══════════════════════════════════════════════ */
+function addArea() {
+  const type = 'escritorio';
+  const cfg  = AREA_TYPES[type];
+  AppState.areas.push({
+    id:           AppState._areaIdCounter++,
+    name:         '',
+    type,
+    area:         0,
+    frequency:    1,
+    productivity: cfg.productivity,
+    complexity:   cfg.complexity,
+    notes:        '',
+  });
+  saveState();
+  renderConfig();
+  updateBadges();
+}
+
+function removeArea(id) {
+  AppState.areas = AppState.areas.filter(a => a.id !== id);
+  saveState();
+  renderConfig();
+  updateBadges();
+}
+
+function updateAreaField(id, field, value) {
+  const area = AppState.areas.find(a => a.id === id);
+  if (!area) return;
+
+  if (field === 'type') {
+    const cfg = AREA_TYPES[value] || AREA_TYPES.outro;
+    area.productivity = cfg.productivity;
+    area.complexity   = cfg.complexity;
+  }
+
+  area[field] = (field === 'name' || field === 'notes') ? value : (parseFloat(value) || value);
+  saveState();
+  // Atualiza KPI strip se overview estiver visível
+  if (AppState.currentModule === 'overview') renderOverview();
+  setSaveInd(false);
+}
+
+function updateAreaFieldStr(id, field, value) {
+  const area = AppState.areas.find(a => a.id === id);
+  if (!area) return;
+  area[field] = value;
+  // Se mudou tipo, atualiza produtividade padrão e complexidade
+  if (field === 'type') {
+    const cfg = AREA_TYPES[value] || AREA_TYPES.outro;
+    area.productivity = cfg.productivity;
+    area.complexity   = cfg.complexity;
+    // re-render a linha para mostrar novos valores padrão
+    saveState();
+    renderConfig();
+    return;
+  }
+  saveState();
+  setSaveInd(false);
+}
+
+function updateProjectField(field, value) {
+  AppState.project[field] = value;
+  document.getElementById('sb-client-name').textContent =
+    AppState.project.client || 'Nenhum projeto';
+  saveState();
+  setSaveInd(false);
+}
+
+function updateOpField(field, value) {
+  AppState.operation[field] = parseFloat(value) || value;
+  saveState();
+  setSaveInd(false);
+}
+
+/* ═══════════════════════════════════════════════
+   GERENCIAR CENÁRIOS
+═══════════════════════════════════════════════ */
+function openScenarioModal() {
+  const body = document.getElementById('modal-scenario-body');
+  const op   = AppState.operation;
+  body.innerHTML = `
+    <div class="form-group">
+      <label class="form-label">Nome do Cenário</label>
+      <input class="form-ctrl" id="sc-name" placeholder="Ex: Turno Reduzido, Equipe Ampliada..." value="">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descrição</label>
+      <input class="form-ctrl" id="sc-desc" placeholder="Breve descrição das premissas">
+    </div>
+    <div class="divider"></div>
+    <p class="tx-muted mb-12" style="font-size:12px">
+      Ajuste os parâmetros para este cenário. Os valores base vêm da configuração atual.
+    </p>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Jornada Efetiva (h)</label>
+        <input class="form-ctrl" id="sc-jeff" type="number" min="1" max="12" step="0.5" value="${op.effectiveTime}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Salário Base (R$)</label>
+        <input class="form-ctrl" id="sc-sal" type="number" min="0" step="100" value="${op.salary}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Benefícios (R$)</label>
+        <input class="form-ctrl" id="sc-ben" type="number" min="0" step="100" value="${op.benefits}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Overhead (%)</label>
+        <input class="form-ctrl" id="sc-ovh" type="number" min="0" max="100" step="1" value="${(op.overhead*100).toFixed(0)}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Modificador Produt. (%)</label>
+        <input class="form-ctrl" id="sc-prod" type="number" min="50" max="200" step="5" value="100"
+          title="100 = sem alteração. 120 = +20% de produtividade">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Modificador Freq. (%)</label>
+        <input class="form-ctrl" id="sc-freq" type="number" min="50" max="300" step="10" value="100">
+      </div>
+    </div>
+  `;
+  openModal('modal-scenario');
+}
+
+function saveScenario() {
+  const name = document.getElementById('sc-name').value.trim();
+  if (!name) { showToast('warn', 'Campo obrigatório', 'Informe o nome do cenário.'); return; }
+
+  const prodMod = (parseFloat(document.getElementById('sc-prod').value) || 100) / 100;
+  const freqMod = (parseFloat(document.getElementById('sc-freq').value) || 100) / 100;
+
+  // Calcula resultados com parâmetros modificados
+  const savedOp = { ...AppState.operation };
+  AppState.operation = {
+    ...AppState.operation,
+    effectiveTime: parseFloat(document.getElementById('sc-jeff').value) || AppState.operation.effectiveTime,
+    salary:        parseFloat(document.getElementById('sc-sal').value)  || AppState.operation.salary,
+    benefits:      parseFloat(document.getElementById('sc-ben').value)  || AppState.operation.benefits,
+    overhead:      (parseFloat(document.getElementById('sc-ovh').value) || 20) / 100,
+  };
+
+  // Aplica modificadores temporariamente para cálculo
+  const areasOriginal = AppState.areas.map(a => ({ ...a }));
+  AppState.areas = AppState.areas.map(a => ({
+    ...a,
+    productivity: (parseFloat(a.productivity) || 300) * prodMod,
+    frequency:    (parseFloat(a.frequency)    || 1)   * freqMod,
+  }));
+
+  const res = calcAll();
+
+  // Restaura
+  AppState.operation = savedOp;
+  AppState.areas     = areasOriginal;
+
+  AppState.scenarios.push({
+    id:          AppState._scenarioIdCounter++,
+    name,
+    description: document.getElementById('sc-desc').value.trim(),
+    params: {
+      effectiveTime: parseFloat(document.getElementById('sc-jeff').value),
+      salary:        parseFloat(document.getElementById('sc-sal').value),
+      benefits:      parseFloat(document.getElementById('sc-ben').value),
+      overhead:      parseFloat(document.getElementById('sc-ovh').value),
+      prodMod,
+      freqMod,
+    },
+    results: res.empty ? null : {
+      totalColabors: res.totalColabors,
+      loadRate:      res.loadRate,
+      totalCostMo:   res.totalCostMo,
+      costPerM2:     res.costPerM2,
+      totalM2:       res.totalM2,
+    },
+  });
+
+  saveState();
+  closeModal('modal-scenario');
+  updateBadges();
+  if (AppState.currentModule === 'scenarios') renderScenarios();
+  showToast('ok', 'Cenário criado', `"${name}" adicionado com sucesso.`);
+}
+
+function deleteScenario(id) {
+  AppState.scenarios = AppState.scenarios.filter(s => s.id !== id);
+  saveState();
+  updateBadges();
+  renderScenarios();
+  showToast('ok', 'Removido', 'Cenário excluído.');
+}
+
+/* ═══════════════════════════════════════════════
+   NAVEGAÇÃO
+═══════════════════════════════════════════════ */
+function nav(module, el) {
+  // Desativa todos
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+
+  // Ativa selecionados
+  if (el) el.classList.add('active');
+  const sec = document.getElementById(`module-${module}`);
+  if (sec) sec.classList.add('active');
+
+  AppState.currentModule = module;
+  document.getElementById('topbar-module').textContent = MODULE_NAMES[module] || module;
+
+  // Render módulo ativo
+  const renders = {
+    overview:  renderOverview,
+    config:    renderConfig,
+    analysis:  renderAnalysis,
+    schedule:  renderSchedule,
+    scenarios: renderScenarios,
+    report:    renderReport,
+  };
+  if (renders[module]) renders[module]();
+}
+
+function updateBadges() {
+  const nbAreas     = document.getElementById('nb-areas');
+  const nbScenarios = document.getElementById('nb-scenarios');
+  if (nbAreas)     nbAreas.textContent     = AppState.areas.length;
+  if (nbScenarios) nbScenarios.textContent = AppState.scenarios.length;
+}
+
+/* ═══════════════════════════════════════════════
+   MODAIS
+═══════════════════════════════════════════════ */
+function openModal(id)  { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+// Fechar ao clicar fora
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+});
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+let _toastTimer = null;
+function showToast(type, title, msg) {
+  const toast  = document.getElementById('toast');
+  const icon   = document.getElementById('toast-icon');
+  const tTitle = document.getElementById('toast-title');
+  const tMsg   = document.getElementById('toast-msg');
+
+  const icons = {
+    ok:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    err:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  };
+
+  icon.className  = `toast-icon ${type}`;
+  icon.innerHTML  = icons[type] || icons.info;
+  tTitle.textContent = title;
+  tMsg.textContent   = msg;
+
+  toast.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+/* ═══════════════════════════════════════════════
+   EXPORT JSON
+═══════════════════════════════════════════════ */
+function exportJSON() {
+  const data = JSON.stringify({ project: AppState.project, operation: AppState.operation, areas: AppState.areas, scenarios: AppState.scenarios }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `operax_${(AppState.project.client || 'projeto').replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('ok', 'Exportado', 'Arquivo JSON baixado.');
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER — VISÃO GERAL
+═══════════════════════════════════════════════ */
+function renderOverview() {
+  const el  = document.getElementById('module-overview');
+  const res = calcAll();
+  const p   = AppState.project;
+
+  // Hero
+  const heroHTML = `
+    <div class="hero">
+      <div class="hero-label">Relatório Operacional</div>
+      <div class="hero-title">${p.client || 'Projeto sem nome'}</div>
+      <div class="hero-sub">${p.unit || 'Unidade não definida'}</div>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Responsável</div>
+          <div class="hero-meta-value">${p.responsible || '—'}</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Data</div>
+          <div class="hero-meta-value">${p.date ? new Date(p.date + 'T12:00').toLocaleDateString('pt-BR') : '—'}</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Áreas cadastradas</div>
+          <div class="hero-meta-value">${AppState.areas.length}</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Cenários simulados</div>
+          <div class="hero-meta-value">${AppState.scenarios.length}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // KPI strip
+  let kpiHTML = '';
+  if (res.empty) {
+    kpiHTML = `
+      <div class="kpi-strip">
+        ${['Colaboradores','Área Total','Carga Operac.','Custo Mensal','Custo/m²'].map(l => `
+          <div class="kpi-item">
+            <div class="kpi-label">${l}</div>
+            <div class="kpi-value" style="color:var(--c-tx3)">—</div>
+          </div>`).join('')}
+      </div>`;
+  } else {
+    const lColor = res.loadRate >= 96 ? 'err' : res.loadRate >= 86 ? 'warn' : 'ok';
+    kpiHTML = `
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <div class="kpi-label">Colaboradores</div>
+          <div class="kpi-value">${res.totalColabors}</div>
+          <div class="kpi-sub">${fmtNum(res.colaborFrac,2)} necessários</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Área Total</div>
+          <div class="kpi-value">${fmtNum(res.totalM2,0)}<span class="kpi-unit">m²</span></div>
+          <div class="kpi-sub">${res.metrics.length} áreas configuradas</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Carga Operac.</div>
+          <div class="kpi-value">${fmtNum(res.loadRate,1)}<span class="kpi-unit">%</span></div>
+          <div class="kpi-sub ${lColor}">${statusBadge(res.loadRate)}</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Custo Mensal</div>
+          <div class="kpi-value" style="font-size:20px">${fmtBRL(res.totalCostMo)}</div>
+          <div class="kpi-sub">incl. overhead ${(AppState.operation.overhead*100).toFixed(0)}%</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">Custo / m²</div>
+          <div class="kpi-value" style="font-size:20px">${fmtBRL(res.costPerM2)}</div>
+          <div class="kpi-sub">produt. média ${fmtNum(res.prodMedia,0)} m²/h</div>
+        </div>
+      </div>`;
+  }
+
+  // Corpo: ranking + insight
+  let bodyHTML = '';
+  if (!res.empty) {
+    const sorted = [...res.metrics].sort((a, b) => b.hrsDayTotal - a.hrsDayTotal);
+    const maxHrs = sorted[0]?.hrsDayTotal || 1;
+
+    const rankingRows = sorted.slice(0, 8).map((m, i) => {
+      const pct = (m.hrsDayTotal / maxHrs) * 100;
+      const color = loadBarColor(m.utilizRate);
+      return `
+        <div class="num-row">
+          <div class="num-rank">${i+1}</div>
+          <div class="num-content">
+            <div class="num-name">${m.name || m.typeLabel}</div>
+            <div class="num-sub">${fmtNum(m.m2,0)} m² · ${m.freq}× dia · ${m.colaborReq} colab.</div>
+          </div>
+          <div class="num-bar">
+            <div class="bar-track" style="height:5px">
+              <div class="bar-fill ${color}" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="num-val">${fmtNum(m.hrsDayTotal,2)}h</div>
+        </div>`;
+    }).join('');
+
+    // Insights automáticos
+    const insights = [];
+    if (res.loadRate >= 96) insights.push('Equipe em sobrecarga — considere adicionar colaboradores ou reduzir frequências.');
+    else if (res.loadRate >= 86) insights.push(`Carga operacional elevada (${fmtNum(res.loadRate,1)}%) — monitorar pontos de falha.`);
+    else insights.push(`Carga operacional dentro do limite ideal (${fmtNum(res.loadRate,1)}%).`);
+
+    if (res.idleTotal > 2) insights.push(`${fmtNum(res.idleTotal,1)}h ociosas por dia — possível otimização de rota ou frequência.`);
+
+    const critical = res.metrics.filter(m => m.utilizRate < 60);
+    if (critical.length) insights.push(`${critical.length} área(s) com baixa utilização — avaliar agrupamento de tarefas.`);
+
+    bodyHTML = `
+      <div class="g2">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Demanda por Área</div>
+              <div class="panel-sub">Horas diárias necessárias por local</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            ${rankingRows}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">Resumo Operacional</div>
+            </div>
+            <div class="panel-body">
+              ${[
+                ['Horas necessárias/dia', `${fmtNum(res.totalHrsNeeded,2)} h`],
+                ['Capacidade disponível/dia', `${fmtNum(res.totalCapacity,2)} h`],
+                ['Ociosidade diária', `${fmtNum(res.idleTotal,2)} h`],
+                ['Jornada efetiva', `${AppState.operation.effectiveTime} h/dia`],
+                ['Horário de início', AppState.operation.startTime],
+                ['Colaboradores fracionados', fmtNum(res.colaborFrac,2)],
+              ].map(([l, v]) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--c-borderL)">
+                  <span style="font-size:12px;color:var(--c-tx2)">${l}</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--c-tx1)">${v}</span>
+                </div>`).join('')}
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0">
+                <span style="font-size:12px;color:var(--c-tx2)">Status</span>
+                ${statusBadge(res.loadRate)}
+              </div>
+            </div>
+          </div>
+          <div class="insight">
+            <div class="insight-title">Análise Automática</div>
+            ${insights.map(t => `<div class="insight-line">${t}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  } else {
+    bodyHTML = `
+      <div class="panel">
+        <div class="panel-body">
+          <div class="empty">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <div class="empty-title">Nenhuma área configurada</div>
+            <div class="empty-desc">Cadastre as áreas do projeto na seção Configuração para visualizar o dimensionamento.</div>
+            <button class="btn btn-primary" onclick="nav('config', document.querySelector('[data-module=config]'))">
+              Começar configuração
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  el.innerHTML = heroHTML + kpiHTML + bodyHTML;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER — CONFIG (placeholder, expandido na Parte 2)
+═══════════════════════════════════════════════ */
+function renderConfig() {
+  const el = document.getElementById('module-config');
+  const p  = AppState.project;
+  const op = AppState.operation;
+
+  const areaRows = AppState.areas.map(area => {
+    const cfg = AREA_TYPES[area.type] || AREA_TYPES.outro;
+    return `
+      <tr id="row-${area.id}">
+        <td>
+          <input class="form-ctrl" style="min-width:120px" placeholder="Nome da área"
+            value="${area.name || ''}"
+            onchange="updateAreaField(${area.id},'name',this.value)"
+            oninput="updateAreaField(${area.id},'name',this.value)">
+        </td>
+        <td>
+          <select class="form-ctrl" style="min-width:130px"
+            onchange="updateAreaFieldStr(${area.id},'type',this.value)">
+            ${areaTypeSelect(area.type)}
+          </select>
+        </td>
+        <td><input class="form-ctrl" type="number" min="0" style="min-width:80px" placeholder="m²"
+          value="${area.area || ''}" onchange="updateAreaField(${area.id},'area',this.value)"></td>
+        <td><input class="form-ctrl" type="number" min="1" max="10" style="min-width:60px"
+          value="${area.frequency || 1}" onchange="updateAreaField(${area.id},'frequency',this.value)"></td>
+        <td><input class="form-ctrl" type="number" min="1" style="min-width:80px"
+          value="${area.productivity || cfg.productivity}" onchange="updateAreaField(${area.id},'productivity',this.value)"></td>
+        <td><input class="form-ctrl" type="number" min="0.1" max="5" step="0.1" style="min-width:70px"
+          value="${area.complexity || cfg.complexity}" onchange="updateAreaField(${area.id},'complexity',this.value)"></td>
+        <td>
+          <button class="btn btn-ghost btn-sm btn-icon" onclick="removeArea(${area.id})" title="Remover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="flex jus-b items-c mb-24">
+      <div class="sec-head" style="margin-bottom:0">
+        <div class="sec-title">Configuração do Projeto</div>
+        <div class="sec-sub">Defina cliente, parâmetros operacionais e cadastre as áreas</div>
+      </div>
+    </div>
+
+    <!-- DADOS DO PROJETO -->
+    <div class="panel mb-20">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Dados do Projeto</div>
+          <div class="panel-sub">Identificação do cliente e responsável técnico</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Cliente</label>
+            <input class="form-ctrl" placeholder="Nome do cliente" value="${p.client}"
+              oninput="updateProjectField('client',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidade / Local</label>
+            <input class="form-ctrl" placeholder="Sede, filial, bloco..." value="${p.unit}"
+              oninput="updateProjectField('unit',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Responsável Técnico</label>
+            <input class="form-ctrl" placeholder="Nome do responsável" value="${p.responsible}"
+              oninput="updateProjectField('responsible',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data do Estudo</label>
+            <input class="form-ctrl" type="date" value="${p.date}"
+              onchange="updateProjectField('date',this.value)">
+          </div>
+        </div>
+        <div class="form-group mt-4">
+          <label class="form-label">Observações Técnicas</label>
+          <textarea class="form-ctrl" rows="2" placeholder="Premissas, condições especiais, restrições..."
+            oninput="updateProjectField('notes',this.value)">${p.notes}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARÂMETROS OPERACIONAIS -->
+    <div class="panel mb-20">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Parâmetros Operacionais</div>
+          <div class="panel-sub">Jornada, pausas e estrutura de custos</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Jornada Total (h)</label>
+            <input class="form-ctrl" type="number" min="4" max="12" step="0.5" value="${op.workday}"
+              onchange="updateOpField('workday',this.value)">
+            <div class="form-hint">Horas totais no turno</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jornada Efetiva (h)</label>
+            <input class="form-ctrl" type="number" min="3" max="12" step="0.5" value="${op.effectiveTime}"
+              onchange="updateOpField('effectiveTime',this.value)">
+            <div class="form-hint">Usado na fórmula N = A/(P×J)</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pausas (h)</label>
+            <input class="form-ctrl" type="number" min="0" max="3" step="0.25" value="${op.breaks}"
+              onchange="updateOpField('breaks',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deslocamentos (h)</label>
+            <input class="form-ctrl" type="number" min="0" max="3" step="0.25" value="${op.displacement}"
+              onchange="updateOpField('displacement',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Início do Turno</label>
+            <input class="form-ctrl" type="time" value="${op.startTime}"
+              onchange="updateOpField('startTime',this.value)">
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Salário Base (R$)</label>
+            <input class="form-ctrl" type="number" min="0" step="100" value="${op.salary}"
+              onchange="updateOpField('salary',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Benefícios (R$)</label>
+            <input class="form-ctrl" type="number" min="0" step="100" value="${op.benefits}"
+              onchange="updateOpField('benefits',this.value)">
+            <div class="form-hint">VT, VR, plano de saúde...</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Uniforme / colab. (R$)</label>
+            <input class="form-ctrl" type="number" min="0" step="50" value="${op.uniformCost}"
+              onchange="updateOpField('uniformCost',this.value)">
+            <div class="form-hint">Custo anual amortizado</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Equipamentos/mês (R$)</label>
+            <input class="form-ctrl" type="number" min="0" step="100" value="${op.equipmentCost}"
+              onchange="updateOpField('equipmentCost',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Insumos/m² (R$)</label>
+            <input class="form-ctrl" type="number" min="0" step="0.1" value="${op.suppliesCostPerM2}"
+              onchange="updateOpField('suppliesCostPerM2',this.value)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Overhead (%)</label>
+            <input class="form-ctrl" type="number" min="0" max="100" step="1" value="${(op.overhead*100).toFixed(0)}"
+              onchange="updateOpField('overhead',this.value/100)">
+            <div class="form-hint">Adm, lucro, impostos...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÁREAS -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Áreas Operacionais</div>
+          <div class="panel-sub">Cada área possui parâmetros independentes de produtividade</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addArea()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Adicionar Área
+        </button>
+      </div>
+      <div class="panel-body-tight">
+        ${AppState.areas.length === 0 ? `
+          <div class="empty">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+            </div>
+            <div class="empty-title">Nenhuma área cadastrada</div>
+            <div class="empty-desc">Adicione as áreas a serem limpas com seus respectivos parâmetros operacionais.</div>
+            <button class="btn btn-primary" onclick="addArea()">Adicionar primeira área</button>
+          </div>
+        ` : `
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Nome / Identificação</th>
+                  <th>Tipo</th>
+                  <th>Área (m²)</th>
+                  <th>Freq./dia</th>
+                  <th>Produt. (m²/h)</th>
+                  <th>Complexidade</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>${areaRows}</tbody>
+            </table>
+          </div>
+          <div style="padding:14px 22px;border-top:1px solid var(--c-borderL);display:flex;align-items:center;gap:12px">
+            <button class="btn btn-secondary btn-sm" onclick="addArea()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nova Área
+            </button>
+            <span style="font-size:11px;color:var(--c-tx3)">${AppState.areas.length} área(s) · Produtividades pré-definidas por tipo, ajustáveis manualmente</span>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+
+  // Atualiza sidebar
+  document.getElementById('sb-client-name').textContent = p.client || 'Nenhum projeto';
+}
+
+/* ═══════════════════════════════════════════════
+   CHART TRACKER
+═══════════════════════════════════════════════ */
+const _charts = {};
+function destroyChart(id) {
+  if (_charts[id]) { try { _charts[id].destroy(); } catch(e){} delete _charts[id]; }
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER — ANÁLISE (Parte 2)
+═══════════════════════════════════════════════ */
+function renderAnalysis() {
+  const el  = document.getElementById('module-analysis');
+  const res = calcAll();
+
+  if (res.empty) {
+    el.innerHTML = `
+      <div class="panel"><div class="panel-body">
+        <div class="empty">
+          <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div class="empty-title">Sem dados para análise</div>
+          <div class="empty-desc">Configure as áreas na seção Configuração para visualizar o dimensionamento completo.</div>
+          <button class="btn btn-primary" onclick="nav('config',document.querySelector('[data-module=config]'))">Configurar Áreas</button>
+        </div>
+      </div></div>`;
+    return;
+  }
+
+  const op     = AppState.operation;
+  const lColor = res.loadRate >= 96 ? 'err' : res.loadRate >= 86 ? 'warn' : 'ok';
+
+  /* ── Tabela de cálculo ── */
+  const tableRows = res.metrics.map(m => {
+    const lc = m.utilizRate >= 96 ? 'tx-err' : m.utilizRate >= 86 ? 'tx-warn' : 'tx-ok';
+    return `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:8px;height:8px;border-radius:2px;background:${m.hex};flex-shrink:0"></div>
+            <span style="font-weight:600;font-size:12px">${m.name || '—'}</span>
+          </div>
+        </td>
+        <td><span class="chip ${m.colorClass}">${m.typeLabel}</span></td>
+        <td class="tx-r fnum">${fmtNum(m.m2,0)}</td>
+        <td class="tx-r">${m.freq}×</td>
+        <td class="tx-r fnum">${fmtNum(m.prod,0)}</td>
+        <td class="tx-r fnum" style="color:var(--c-accent);font-weight:600">${fmtNum(m.prodEff,0)}</td>
+        <td class="tx-r fnum">${fmtNum(m.hrsPerClean,2)}</td>
+        <td class="tx-r fnum">${fmtNum(m.hrsDayTotal,2)}</td>
+        <td class="tx-r fw-7">${m.colaborReq}</td>
+        <td class="tx-r">
+          <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">
+            <div class="bar-track" style="width:50px;height:5px">
+              <div class="bar-fill ${m.utilizRate>=96?'bar-err':m.utilizRate>=86?'bar-warn':'bar-ok'}"
+                   style="width:${Math.min(m.utilizRate,100)}%"></div>
+            </div>
+            <span class="${lc} fnum" style="font-size:11px;font-weight:700;min-width:36px">${fmtNum(m.utilizRate,1)}%</span>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  /* ── Breakdown custo ── */
+  const costItems = [
+    { label:'Mão de obra',    val: res.personCostTotal, color:'#3b82f6' },
+    { label:'Insumos',        val: res.suppliesCost,    color:'#10b981' },
+    { label:'Uniformes',      val: res.uniformCostMo,   color:'#f59e0b' },
+    { label:'Equipamentos',   val: res.equipCost,       color:'#6366f1' },
+    { label:'Overhead',       val: res.overheadCost,    color:'#94a3b8' },
+  ];
+
+  /* ── Alert ── */
+  let alertHTML = '';
+  if (res.loadRate >= 96) {
+    alertHTML = `<div class="alert alert-err mb-20">
+      <strong>⚠ Sobrecarga Operacional (${fmtNum(res.loadRate,1)}%)</strong> — A equipe de ${res.totalColabors} colaboradores está acima da capacidade segura.
+      Risco de falhas operacionais e degradação de qualidade. Considere adicionar ao menos 1 colaborador.
+    </div>`;
+  } else if (res.loadRate >= 86) {
+    alertHTML = `<div class="alert alert-warn mb-20">
+      <strong>Atenção: carga elevada (${fmtNum(res.loadRate,1)}%)</strong> — Margem operacional reduzida.
+      Monitorar picos de demanda e absenteísmo.
+    </div>`;
+  }
+
+  /* ── Memória de cálculo ── */
+  const memoriaRows = res.metrics.map(m => `
+    <div style="padding:16px 22px;border-bottom:1px solid var(--c-borderL)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="width:10px;height:10px;border-radius:2px;background:${m.hex}"></div>
+        <span style="font-size:13px;font-weight:700">${m.name || m.typeLabel}</span>
+        <span class="chip ${m.colorClass}">${m.typeLabel}</span>
+        <span class="chip ${m.utilizRate>=96?'chip-red':m.utilizRate>=86?'chip-amber':'chip-green'}" style="margin-left:auto">
+          Utilização ${fmtNum(m.utilizRate,1)}%
+        </span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px">
+        <div style="background:var(--c-surface2);border-radius:7px;padding:11px">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--c-tx3);margin-bottom:5px">Fórmula Aplicada</div>
+          <div style="font-family:monospace;font-size:11px;color:var(--c-tx2)">N = A ÷ (P<sub>eff</sub> × J)</div>
+          <div style="font-family:monospace;font-size:12px;color:var(--c-accent);font-weight:700;margin-top:3px">
+            ${m.colaborReq} = ${fmtNum(m.m2,0)} ÷ (${fmtNum(m.prodEff,0)} × ${op.effectiveTime})
+          </div>
+          <div style="font-family:monospace;font-size:10px;color:var(--c-tx3);margin-top:2px">
+            = ${fmtNum(m.colaborNeeded,3)} → arred. ${m.colaborReq}
+          </div>
+        </div>
+        <div style="background:var(--c-surface2);border-radius:7px;padding:11px">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--c-tx3);margin-bottom:5px">Produtividade</div>
+          <div style="font-size:11px;color:var(--c-tx2)">Nominal: <strong>${fmtNum(m.prod,0)} m²/h</strong></div>
+          <div style="font-size:11px;color:var(--c-tx2)">Complexidade: <strong>÷ ${m.cmplx}</strong></div>
+          <div style="font-size:11px;color:var(--c-accent);font-weight:700;margin-top:2px">Efetiva: ${fmtNum(m.prodEff,0)} m²/h</div>
+        </div>
+        <div style="background:var(--c-surface2);border-radius:7px;padding:11px">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--c-tx3);margin-bottom:5px">Carga Diária</div>
+          <div style="font-size:11px;color:var(--c-tx2)">${fmtNum(m.hrsPerClean,2)}h por passagem</div>
+          <div style="font-size:11px;color:var(--c-tx2)">× ${m.freq} freq. = <strong>${fmtNum(m.hrsDayTotal,2)}h/dia</strong></div>
+          <div style="font-size:11px;margin-top:2px;color:${m.utilizRate>=96?'#ef4444':m.utilizRate>=86?'#f59e0b':'#10b981'};font-weight:700">
+            Ociosidade: ${fmtNum(m.idle,2)}h/dia
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+
+  /* ── HTML principal ── */
+  el.innerHTML = `
+    <div class="flex jus-b items-c mb-20">
+      <div>
+        <div class="sec-title">Dimensionamento Operacional</div>
+        <div class="sec-sub">Análise completa · Fórmula N = A / (P × J) aplicada por área</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="renderAnalysis()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Recalcular
+      </button>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="kpi-strip">
+      <div class="kpi-item">
+        <div class="kpi-label">Colaboradores</div>
+        <div class="kpi-value">${res.totalColabors}</div>
+        <div class="kpi-sub">fração: ${fmtNum(res.colaborFrac,2)}</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Horas / Dia</div>
+        <div class="kpi-value">${fmtNum(res.totalHrsNeeded,1)}<span class="kpi-unit">h</span></div>
+        <div class="kpi-sub">cap. ${fmtNum(res.totalCapacity,1)}h · ocio. ${fmtNum(res.idleTotal,1)}h</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Carga Operac.</div>
+        <div class="kpi-value">${fmtNum(res.loadRate,1)}<span class="kpi-unit">%</span></div>
+        <div class="kpi-sub ${lColor}">${statusBadge(res.loadRate)}</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Custo Mensal</div>
+        <div class="kpi-value" style="font-size:19px">${fmtBRL(res.totalCostMo)}</div>
+        <div class="kpi-sub">subtotal ${fmtBRL(res.subtotal)}</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Custo / m²</div>
+        <div class="kpi-value" style="font-size:19px">${fmtBRL(res.costPerM2)}</div>
+        <div class="kpi-sub">produt. média ${fmtNum(res.prodMedia,0)} m²/h</div>
+      </div>
+    </div>
+
+    ${alertHTML}
+
+    <!-- Tabela detalhada -->
+    <div class="panel mb-20">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Tabela de Dimensionamento por Área</div>
+          <div class="panel-sub">N = A ÷ (P_efetiva × J) · P_efetiva = P_nominal ÷ Complexidade</div>
+        </div>
+        <span class="chip chip-blue">${res.metrics.length} áreas</span>
+      </div>
+      <div class="panel-body-tight" style="overflow-x:auto">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Área</th>
+              <th>Tipo</th>
+              <th class="tx-r">m²</th>
+              <th class="tx-r">Freq.</th>
+              <th class="tx-r">P nominal</th>
+              <th class="tx-r">P efetiva</th>
+              <th class="tx-r">h/passagem</th>
+              <th class="tx-r">h/dia</th>
+              <th class="tx-r">Colab.</th>
+              <th class="tx-r">Utilização</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+          <tfoot>
+            <tr class="tbl-total">
+              <td colspan="2"><strong>TOTAL GERAL</strong></td>
+              <td class="tx-r fnum"><strong>${fmtNum(res.totalM2,0)} m²</strong></td>
+              <td></td><td></td><td></td><td></td>
+              <td class="tx-r fnum"><strong>${fmtNum(res.totalHrsNeeded,2)}h</strong></td>
+              <td class="tx-r"><strong>${res.totalColabors}</strong></td>
+              <td class="tx-r"><strong>${fmtNum(res.loadRate,1)}%</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Charts row 1 -->
+    <div class="g2 mb-20">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Horas Diárias por Área</div>
+          <div class="panel-sub">Demanda operacional por local</div>
+        </div>
+        <div class="panel-body">
+          <div style="position:relative;height:250px">
+            <canvas id="chart-hours"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Composição do Custo Mensal</div>
+          <div class="panel-sub">Distribuição por categoria — ${fmtBRL(res.totalCostMo)}</div>
+        </div>
+        <div class="panel-body">
+          <div style="position:relative;height:170px">
+            <canvas id="chart-cost-donut"></canvas>
+          </div>
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:7px">
+            ${costItems.map(c => `
+              <div style="display:flex;align-items:center;gap:10px;font-size:11px">
+                <div style="width:8px;height:8px;border-radius:2px;background:${c.color};flex-shrink:0"></div>
+                <span style="color:var(--c-tx2);flex:1">${c.label}</span>
+                <div class="bar-track" style="width:70px;height:4px">
+                  <div class="bar-fill" style="background:${c.color};width:${res.totalCostMo>0?(c.val/res.totalCostMo*100).toFixed(0):0}%"></div>
+                </div>
+                <span style="font-weight:700;color:var(--c-tx1);min-width:78px;text-align:right">${fmtBRL(c.val)}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row 2 -->
+    <div class="g2 mb-20">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Distribuição por Colaborador</div>
+          <div class="panel-sub">Horas alocadas vs. capacidade (${op.effectiveTime}h)</div>
+        </div>
+        <div class="panel-body">
+          <div style="position:relative;height:${Math.max(160, res.totalColabors * 40)}px">
+            <canvas id="chart-colabs"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Resumo Financeiro</div>
+          <div class="panel-sub">Composição do custo total mensal</div>
+        </div>
+        <div class="panel-body">
+          <div style="margin-bottom:14px">
+            ${costItems.map(c => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--c-borderL);font-size:12px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div style="width:8px;height:8px;border-radius:2px;background:${c.color}"></div>
+                  <span style="color:var(--c-tx2)">${c.label}</span>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-weight:700;color:var(--c-tx1)">${fmtBRL(c.val)}</div>
+                  <div style="font-size:10px;color:var(--c-tx3)">${res.totalCostMo>0?(c.val/res.totalCostMo*100).toFixed(1):0}%</div>
+                </div>
+              </div>`).join('')}
+            <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:13px;border-top:2px solid var(--c-border);margin-top:4px">
+              <strong>Total Mensal</strong>
+              <strong style="color:var(--c-accent)">${fmtBRL(res.totalCostMo)}</strong>
+            </div>
+          </div>
+          <div style="background:var(--c-surface2);border-radius:8px;padding:12px;font-size:11px;color:var(--c-tx2);line-height:1.9">
+            <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--c-tx3);margin-bottom:6px">Indicadores</div>
+            <div style="display:flex;justify-content:space-between"><span>Custo por m²/mês</span><strong>${fmtBRL(res.costPerM2)}</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Custo por h/trabalho</span><strong>${fmtBRL(res.costPerHr)}</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Custo por colaborador</span><strong>${fmtBRL(res.totalCostMo / res.totalColabors)}</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Produtividade média</span><strong>${fmtNum(res.prodMedia,0)} m²/h</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memória de Cálculo -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Memória de Cálculo Detalhada</div>
+          <div class="panel-sub">Fórmula N = A ÷ (P_efetiva × J) aplicada individualmente · J = ${op.effectiveTime}h</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleMemoria(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" id="memoria-icon"><polyline points="6 9 12 15 18 9"/></svg>
+          Recolher
+        </button>
+      </div>
+      <div id="memoria-body">
+        ${memoriaRows}
+        <div style="padding:12px 22px;font-size:10px;color:var(--c-tx3);border-top:1px solid var(--c-borderL)">
+          * P_efetiva = P_nominal ÷ Complexidade &nbsp;·&nbsp; Colaboradores arredondados para cima (teto) &nbsp;·&nbsp; Base: 22 dias úteis/mês
+        </div>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    initChartHours(res);
+    initChartCostDonut(res, costItems);
+    initChartColabs(res);
+  }, 60);
+}
+
+/* ═══════════════════════════════════════════════
+   CHARTS — INICIALIZAÇÃO
+═══════════════════════════════════════════════ */
+const CHART_DEFAULTS = {
+  font: { family: "'Inter', sans-serif", size: 10 },
+  color: '#94a3b8',
+  grid: '#f1f5f9',
+};
+
+function initChartHours(res) {
+  const canvas = document.getElementById('chart-hours');
+  if (!canvas) return;
+  destroyChart('hours');
+
+  const labels = res.metrics.map(m => m.name || m.typeLabel);
+  const data   = res.metrics.map(m => m.hrsDayTotal);
+  const colors = res.metrics.map(m => m.hex);
+
+  _charts['hours'] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Horas/dia',
+        data,
+        backgroundColor: colors.map(c => c + 'BB'),
+        borderColor: colors,
+        borderWidth: 1.5,
+        borderRadius: 5,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${fmtNum(ctx.raw,2)}h/dia`,
+            title: ctx => ctx[0].label,
+          },
+          backgroundColor: '#0f172a',
+          titleColor: '#e2e8f0',
+          bodyColor: '#94a3b8',
+          cornerRadius: 6,
+          padding: 10,
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: CHART_DEFAULTS.color, font: CHART_DEFAULTS.font, maxRotation: 35 },
+        },
+        y: {
+          grid: { color: CHART_DEFAULTS.grid, drawBorder: false },
+          border: { display: false, dash: [3,3] },
+          ticks: { color: CHART_DEFAULTS.color, font: CHART_DEFAULTS.font, callback: v => v + 'h' },
+        },
+      },
+    },
+  });
+}
+
+function initChartCostDonut(res, costItems) {
+  const canvas = document.getElementById('chart-cost-donut');
+  if (!canvas) return;
+  destroyChart('cost-donut');
+
+  _charts['cost-donut'] = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: costItems.map(c => c.label),
+      datasets: [{
+        data:            costItems.map(c => c.val),
+        backgroundColor: costItems.map(c => c.color),
+        borderWidth: 0,
+        hoverOffset: 8,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${fmtBRL(ctx.raw)} (${fmtNum(ctx.raw/res.totalCostMo*100,1)}%)`,
+          },
+          backgroundColor: '#0f172a',
+          titleColor: '#e2e8f0',
+          bodyColor: '#94a3b8',
+          cornerRadius: 6,
+          padding: 10,
+        },
+      },
+    },
+  });
+}
+
+function initChartColabs(res) {
+  const canvas = document.getElementById('chart-colabs');
+  if (!canvas) return;
+  destroyChart('colabs');
+
+  const sched    = calcSchedule();
+  const colabs   = sched.collaborators;
+  const capacity = parseFloat(AppState.operation.effectiveTime) || 7;
+  const labels   = colabs.map(c => c.name);
+  const occupied = colabs.map(c => +c.tasks.reduce((s,t) => s + t.duration, 0).toFixed(2));
+  const idle     = occupied.map(o => +Math.max(0, capacity - o).toFixed(2));
+  const maxVal   = Math.max(capacity, ...occupied) * 1.05;
+
+  _charts['colabs'] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Horas Alocadas',
+          data: occupied,
+          backgroundColor: '#3b82f6BB',
+          borderColor: '#3b82f6',
+          borderWidth: 1.5,
+          borderRadius: 4,
+          borderSkipped: false,
+        },
+        {
+          label: 'Ociosidade',
+          data: idle,
+          backgroundColor: '#e2e8f0',
+          borderColor: '#cbd5e1',
+          borderWidth: 1,
+          borderRadius: 4,
+          borderSkipped: false,
+        },
+      ],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: { font: { size: 10 }, boxWidth: 10, color: '#64748b', padding: 14 },
+        },
+        tooltip: {
+          callbacks: { label: ctx => ` ${fmtNum(ctx.raw,2)}h` },
+          backgroundColor: '#0f172a',
+          titleColor: '#e2e8f0',
+          bodyColor: '#94a3b8',
+          cornerRadius: 6,
+          padding: 10,
+        },
+      },
+      scales: {
+        x: {
+          stacked: true,
+          max: maxVal,
+          grid: { color: CHART_DEFAULTS.grid },
+          border: { display: false },
+          ticks: { color: CHART_DEFAULTS.color, font: CHART_DEFAULTS.font, callback: v => v + 'h' },
+        },
+        y: {
+          stacked: true,
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: CHART_DEFAULTS.color, font: CHART_DEFAULTS.font },
+        },
+      },
+    },
+  });
+}
+
+function toggleMemoria(btn) {
+  const body = document.getElementById('memoria-body');
+  const icon = document.getElementById('memoria-icon');
+  if (!body) return;
+  const collapsed = body.style.display === 'none';
+  body.style.display = collapsed ? 'block' : 'none';
+  if (btn) btn.lastChild.textContent = collapsed ? ' Recolher' : ' Expandir';
+  if (icon) icon.style.transform = collapsed ? '' : 'rotate(-90deg)';
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER STUBS (Partes 3 e 4)
+═══════════════════════════════════════════════ */
+
+function renderSchedule() {
+  const el  = document.getElementById('module-schedule');
+  const res = calcAll();
+
+  if (res.empty) {
+    el.innerHTML = `<div class="panel"><div class="panel-body">
+      <div class="empty">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+        <div class="empty-title">Sem dados para o cronograma</div>
+        <div class="empty-desc">Configure as áreas na seção Configuração para gerar o cronograma operacional.</div>
+        <button class="btn btn-primary" onclick="nav('config',document.querySelector('[data-module=config]'))">Configurar Áreas</button>
+      </div>
+    </div></div>`;
+    return;
+  }
+
+  const sched = calcSchedule();
+  const { collaborators, startH, workEnd } = sched;
+  const op  = AppState.operation;
+  const jeff = parseFloat(op.effectiveTime) || 7;
+
+  /* ── Legenda de áreas únicas ── */
+  const areaMap = new Map();
+  collaborators.flatMap(c => c.tasks).forEach(t => {
+    if (!areaMap.has(t.areaId)) areaMap.set(t.areaId, { name: t.areaName, hex: t.hex });
+  });
+  const legendHTML = [...areaMap.values()].map(a => `
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--c-tx2);white-space:nowrap">
+      <div style="width:11px;height:11px;border-radius:3px;background:${a.hex};flex-shrink:0"></div>
+      ${a.name}
+    </div>`).join('');
+
+  /* ── Tabela de alocação ── */
+  const allocRows = collaborators.map(col => {
+    const occupied = col.tasks.reduce((s, t) => s + t.duration, 0);
+    const idle     = Math.max(0, jeff - occupied);
+    const pct      = (occupied / jeff) * 100;
+    const lc       = pct >= 96 ? 'bar-err' : pct >= 86 ? 'bar-warn' : 'bar-ok';
+    const taskList = col.tasks.map(t =>
+      `<span class="chip chip-slate" style="margin:1px 2px">${t.areaName}${t.totalPass > 1 ? ` (${t.pass}/${t.totalPass})` : ''}</span>`
+    ).join('');
+    return `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:9px">
+            <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);
+                        display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0">
+              ${String(col.id).padStart(2,'0')}
+            </div>
+            <span style="font-weight:600;font-size:12px">${col.name}</span>
+          </div>
+        </td>
+        <td><div style="display:flex;flex-wrap:wrap;gap:2px">${taskList}</div></td>
+        <td class="tx-r fnum">${fmtNum(occupied,2)}h</td>
+        <td class="tx-r fnum" style="color:var(--c-tx3)">${fmtNum(idle,2)}h</td>
+        <td style="min-width:130px">
+          <div class="load-row">
+            <div class="bar-track" style="height:6px">
+              <div class="bar-fill ${lc}" style="width:${Math.min(pct,100).toFixed(0)}%"></div>
+            </div>
+            <span class="load-pct ${pct>=96?'tx-err':pct>=86?'tx-warn':'tx-ok'}">${fmtNum(pct,1)}%</span>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  const totalTasks = collaborators.flatMap(c => c.tasks).length;
+
+  el.innerHTML = `
+    <div class="flex jus-b items-c mb-20">
+      <div>
+        <div class="sec-title">Cronograma Operacional</div>
+        <div class="sec-sub">Distribuição de tarefas · Turno ${hrsToTime(startH)} — ${hrsToTime(workEnd)} · ${res.totalColabors} colaboradores</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="renderSchedule()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Atualizar
+      </button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+      <div class="kpi-item">
+        <div class="kpi-label">Colaboradores</div>
+        <div class="kpi-value">${res.totalColabors}</div>
+        <div class="kpi-sub">em ${res.metrics.length} área(s)</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Horário do Turno</div>
+        <div class="kpi-value" style="font-size:22px">${hrsToTime(startH)}</div>
+        <div class="kpi-sub">término às ${hrsToTime(workEnd)}</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Tarefas Programadas</div>
+        <div class="kpi-value">${totalTasks}</div>
+        <div class="kpi-sub">passagens de limpeza</div>
+      </div>
+      <div class="kpi-item">
+        <div class="kpi-label">Carga Operacional</div>
+        <div class="kpi-value">${fmtNum(res.loadRate,1)}<span class="kpi-unit">%</span></div>
+        <div class="kpi-sub">${statusBadge(res.loadRate)}</div>
+      </div>
+    </div>
+
+    <!-- Gantt Chart -->
+    <div class="panel mb-20">
+      <div class="panel-head" style="flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="panel-title">Gráfico de Gantt — Linha do Tempo Operacional</div>
+          <div class="panel-sub">Alocação de tarefas por colaborador · passe o mouse sobre os blocos para detalhes</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          ${legendHTML}
+        </div>
+      </div>
+      <div style="overflow-x:auto;border-top:1px solid var(--c-borderL)">
+        <div id="gantt-wrapper" style="min-width:700px"></div>
+      </div>
+    </div>
+
+    <!-- Tabela de alocação -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Alocação Detalhada por Colaborador</div>
+          <div class="panel-sub">Tarefas atribuídas, horas ocupadas e carga individual</div>
+        </div>
+      </div>
+      <div class="panel-body-tight" style="overflow-x:auto">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th style="min-width:160px">Colaborador</th>
+              <th>Tarefas Atribuídas</th>
+              <th class="tx-r">H. Ocupadas</th>
+              <th class="tx-r">Ociosidade</th>
+              <th style="min-width:160px">Carga</th>
+            </tr>
+          </thead>
+          <tbody>${allocRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  requestAnimationFrame(() => renderGanttSVG(collaborators, startH, workEnd, jeff));
+}
+
+/* ═══════════════════════════════════════════════
+   GANTT SVG
+═══════════════════════════════════════════════ */
+function renderGanttSVG(collaborators, startH, workEnd, jeff) {
+  const wrapper = document.getElementById('gantt-wrapper');
+  if (!wrapper) return;
+
+  const LABEL_W  = 188;
+  const ROW_H    = 52;
+  const HEADER_H = 36;
+  const PAD_R    = 24;
+  const totalW   = Math.max(wrapper.clientWidth || 0, 700);
+  const trackW   = totalW - LABEL_W - PAD_R;
+  const timeRange = (workEnd - startH) || 8;
+  const pxPerHour = trackW / timeRange;
+  const svgH      = HEADER_H + collaborators.length * ROW_H + 10;
+
+  /* Hour marks */
+  const marks = [];
+  for (let h = Math.floor(startH); h <= Math.ceil(workEnd); h++) marks.push(h);
+
+  let s = `<svg width="${totalW}" height="${svgH}" viewBox="0 0 ${totalW} ${svgH}"
+    xmlns="http://www.w3.org/2000/svg" style="display:block;font-family:Inter,sans-serif">`;
+
+  /* Clip track area */
+  s += `<defs>
+    <clipPath id="gc"><rect x="${LABEL_W}" y="0" width="${trackW + PAD_R}" height="${svgH}"/></clipPath>
+  </defs>`;
+
+  /* Base */
+  s += `<rect width="${totalW}" height="${svgH}" fill="#fff"/>`;
+
+  /* Header background */
+  s += `<rect x="0" y="0" width="${totalW}" height="${HEADER_H}" fill="#f8fafc"/>`;
+  s += `<line x1="0" y1="${HEADER_H}" x2="${totalW}" y2="${HEADER_H}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+  /* Label column separator */
+  s += `<line x1="${LABEL_W}" y1="0" x2="${LABEL_W}" y2="${svgH}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+  /* Header text */
+  s += `<text x="14" y="${HEADER_H/2+4}" font-size="9" font-weight="700" fill="#94a3b8" letter-spacing="1.2">COLABORADOR</text>`;
+  s += `<text x="${LABEL_W+8}" y="${HEADER_H/2+4}" font-size="9" font-weight="700" fill="#94a3b8" letter-spacing="1.2">LINHA DO TEMPO</text>`;
+
+  /* Hour marks + grid */
+  marks.forEach(h => {
+    const x = LABEL_W + (h - startH) * pxPerHour;
+    if (x > totalW || x < LABEL_W - 1) return;
+
+    /* Vertical grid line */
+    s += `<line x1="${x}" y1="${HEADER_H}" x2="${x}" y2="${svgH}"
+      stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4,4" clip-path="url(#gc)"/>`;
+
+    /* Hour label */
+    const lx = Math.max(x - 14, LABEL_W + 2);
+    s += `<text x="${lx}" y="${HEADER_H - 8}" font-size="10" fill="#94a3b8" font-weight="500">${hrsToTime(h)}</text>`;
+  });
+
+  /* Capacity guide line (workEnd) */
+  const endX = LABEL_W + timeRange * pxPerHour;
+  s += `<line x1="${endX}" y1="${HEADER_H}" x2="${endX}" y2="${svgH}"
+    stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.4" clip-path="url(#gc)"/>`;
+
+  /* Rows */
+  collaborators.forEach((col, i) => {
+    const rowY = HEADER_H + i * ROW_H;
+
+    /* Alternating row bg */
+    s += `<rect x="0" y="${rowY}" width="${totalW}" height="${ROW_H}"
+      fill="${i % 2 === 0 ? '#fafbfc' : '#fff'}"/>`;
+
+    /* Row separator */
+    s += `<line x1="0" y1="${rowY + ROW_H}" x2="${totalW}" y2="${rowY + ROW_H}"
+      stroke="#f1f5f9" stroke-width="1"/>`;
+
+    /* Avatar */
+    const ax = 24, ay = rowY + ROW_H / 2;
+    s += `<circle cx="${ax}" cy="${ay}" r="14" fill="#0f2240"/>`;
+    s += `<text x="${ax}" y="${ay + 4}" font-size="9.5" font-weight="700" fill="#60a5fa"
+      text-anchor="middle">${String(col.id).padStart(2,'0')}</text>`;
+
+    /* Name */
+    s += `<text x="46" y="${ay + 4}" font-size="11.5" font-weight="500"
+      fill="#334155">${col.name}</text>`;
+
+    /* Track background */
+    const ty = rowY + 11;
+    const th = ROW_H - 22;
+    s += `<rect x="${LABEL_W}" y="${ty}" width="${trackW}" height="${th}"
+      rx="4" fill="#eef2f7" clip-path="url(#gc)"/>`;
+
+    /* Capacity line */
+    const capX = LABEL_W + jeff * pxPerHour;
+    s += `<line x1="${capX}" y1="${ty}" x2="${capX}" y2="${ty + th}"
+      stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2" opacity="0.5" clip-path="url(#gc)"/>`;
+
+    /* Task blocks */
+    col.tasks.forEach(task => {
+      const bx = LABEL_W + (task.startH - startH) * pxPerHour;
+      const bw = Math.max(task.duration * pxPerHour, 4);
+      const by = ty;
+      const bh = th;
+      const overload = task.endH > workEnd + 0.05;
+
+      /* Block fill */
+      s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}"
+        rx="4" fill="${task.hex}${overload ? '77' : 'C0'}"
+        clip-path="url(#gc)">
+        <title>${task.areaName}${task.totalPass>1?' · Pass. '+task.pass+'/'+task.totalPass:''} · ${hrsToTime(task.startH)} – ${hrsToTime(task.endH)} · ${fmtNum(task.duration,2)}h${overload?' ⚠ extrapola turno':''}</title>
+      </rect>`;
+
+      /* Left accent stripe */
+      s += `<rect x="${bx}" y="${by}" width="3" height="${bh}"
+        rx="2" fill="${task.hex}" clip-path="url(#gc)"/>`;
+
+      /* Area name text */
+      if (bw > 44) {
+        const maxC  = Math.floor((bw - 12) / 6.5);
+        const label = task.areaName.length > maxC
+          ? task.areaName.slice(0, Math.max(maxC - 1, 3)) + '…'
+          : task.areaName;
+        s += `<text x="${bx + 8}" y="${by + bh / 2 + (bw > 70 ? 0 : 4)}" font-size="10"
+          font-weight="600" fill="white" clip-path="url(#gc)">${label}</text>`;
+      }
+
+      /* Time range text (only if wide enough) */
+      if (bw > 72) {
+        s += `<text x="${bx + 8}" y="${by + bh / 2 + 13}" font-size="8.5"
+          fill="rgba(255,255,255,.7)" clip-path="url(#gc)">${hrsToTime(task.startH)}–${hrsToTime(task.endH)}</text>`;
+      }
+
+      /* Overload indicator */
+      if (overload) {
+        s += `<text x="${bx + bw - 14}" y="${by + bh/2 + 4}" font-size="11"
+          fill="#ef4444" font-weight="700" clip-path="url(#gc)">!</text>`;
+      }
+    });
+  });
+
+  /* Footer: time axis line */
+  s += `<line x1="${LABEL_W}" y1="${svgH - 4}" x2="${totalW - PAD_R}" y2="${svgH - 4}"
+    stroke="#e2e8f0" stroke-width="1" clip-path="url(#gc)"/>`;
+
+  s += `</svg>`;
+  wrapper.innerHTML = s;
+}
+
+function renderScenarios() {
+  const el = document.getElementById('module-scenarios');
+  const hasResults = !calcAll().empty;
+
+  let content = '';
+  if (AppState.scenarios.length === 0) {
+    content = `
+      <div class="panel"><div class="panel-body">
+        <div class="empty">
+          <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+          <div class="empty-title">Nenhum cenário criado</div>
+          <div class="empty-desc">Crie cenários alternativos para simular variações e comparar resultados operacionais e financeiros.</div>
+          ${hasResults ? `<button class="btn btn-primary" onclick="openScenarioModal()">Criar primeiro cenário</button>` : `<p class="tx-muted" style="font-size:12px">Configure áreas primeiro.</p>`}
+        </div>
+      </div></div>`;
+  } else {
+    const res   = calcAll();
+    const base  = res.empty ? null : res;
+
+    const cards = AppState.scenarios.map(sc => {
+      const r = sc.results;
+      const deltaCusto = base && r ? r.totalCostMo - base.totalCostMo : null;
+      const deltaColab = base && r ? r.totalColabors - base.totalColabors : null;
+
+      return `
+        <div class="panel" style="border-radius:var(--r-lg);overflow:hidden">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">${sc.name}</div>
+              ${sc.description ? `<div class="panel-sub">${sc.description}</div>` : ''}
+            </div>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="deleteScenario(${sc.id})" title="Excluir">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            </button>
+          </div>
+          <div class="panel-body">
+            ${r ? `
+              ${[
+                ['Colaboradores', `${r.totalColabors}${deltaColab !== null ? ` <span class="${deltaColab>0?'tx-err':'tx-ok'}">(${deltaColab>0?'+':''}${deltaColab})</span>` : ''}`],
+                ['Carga Operacional', `${fmtNum(r.loadRate,1)}%`],
+                ['Custo Mensal', fmtBRL(r.totalCostMo)],
+                ['Custo/m²', fmtBRL(r.costPerM2)],
+              ].map(([l,v]) => `
+                <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--c-borderL);font-size:12px">
+                  <span style="color:var(--c-tx2)">${l}</span>
+                  <span style="font-weight:700">${v}</span>
+                </div>`).join('')}
+              ${deltaCusto !== null ? `
+                <div style="margin-top:12px;padding:10px;background:${deltaCusto<0?'rgba(16,185,129,.06)':'rgba(239,68,68,.06)'};border-radius:var(--r-sm);font-size:12px;color:${deltaCusto<0?'var(--c-ok)':'var(--c-err)'}">
+                  <strong>${deltaCusto>0?'Custo adicional de':'Economia de'} ${fmtBRL(Math.abs(deltaCusto))}/mês</strong> vs. cenário base
+                </div>` : ''}
+            ` : `<p class="tx-muted" style="font-size:12px">Sem resultado calculado (sem áreas na criação).</p>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    content = `
+      <div class="flex jus-b items-c mb-20">
+        <div>
+          <div class="sec-title">Cenários Simulados</div>
+          <div class="sec-sub">${AppState.scenarios.length} cenário(s) · Comparado ao dimensionamento base</div>
+        </div>
+        <button class="btn btn-primary" onclick="openScenarioModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Novo Cenário
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px">
+        ${cards}
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="flex jus-b items-c mb-20">
+      <div class="sec-head" style="margin-bottom:0">
+        <div class="sec-title">Simulação de Cenários</div>
+        <div class="sec-sub">Simule variações operacionais e compare impacto financeiro</div>
+      </div>
+      ${AppState.scenarios.length > 0 ? `<button class="btn btn-primary btn-sm" onclick="openScenarioModal()">+ Novo Cenário</button>` : ''}
+    </div>
+    ${content}
+  `;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER — RELATÓRIO (Parte 4)
+═══════════════════════════════════════════════ */
+function renderReport() {
+  const el  = document.getElementById('module-report');
+  const res = calcAll();
+  const p   = AppState.project;
+  const op  = AppState.operation;
+
+  const summary    = res.empty ? 'Configure as áreas operacionais para gerar o relatório completo.' : generateSummaryText(res);
+  const conclusion = res.empty ? '' : generateConclusionText(res);
+
+  const kpiBoxes = res.empty ? '' : [
+    { l: 'Colaboradores',   v: String(res.totalColabors) },
+    { l: 'Área Total',      v: fmtNum(res.totalM2,0)+' m²' },
+    { l: 'Carga Operac.',   v: fmtNum(res.loadRate,1)+'%' },
+    { l: 'Custo Mensal',    v: fmtBRL(res.totalCostMo) },
+  ].map(k => `
+    <div style="background:#f8fafc;border-radius:8px;padding:14px 16px;border:1px solid #e2e8f0">
+      <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#94a3b8;margin-bottom:7px">${k.l}</div>
+      <div style="font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;line-height:1">${k.v}</div>
+    </div>`).join('');
+
+  const areaTableRows = res.empty ? '' : res.metrics.map((m,i) => `
+    <tr style="background:${i%2===0?'#f8fafc':'#fff'}">
+      <td style="padding:7px 10px;font-weight:600;color:#0f172a;font-size:10px">${m.name||'—'}</td>
+      <td style="padding:7px 10px;color:#64748b;font-size:10px">${m.typeLabel}</td>
+      <td style="padding:7px 10px;text-align:right;font-size:10px">${fmtNum(m.m2,0)}</td>
+      <td style="padding:7px 10px;text-align:center;font-size:10px">${m.freq}×</td>
+      <td style="padding:7px 10px;color:#3b82f6;font-weight:600;font-size:10px">${fmtNum(m.prodEff,0)} m²/h</td>
+      <td style="padding:7px 10px;text-align:right;font-size:10px">${fmtNum(m.hrsDayTotal,2)}h</td>
+      <td style="padding:7px 10px;font-weight:700;text-align:center;font-size:10px">${m.colaborReq}</td>
+      <td style="padding:7px 10px;text-align:center;font-weight:700;font-size:10px;
+          color:${m.utilizRate>=96?'#ef4444':m.utilizRate>=86?'#f59e0b':'#10b981'}">${fmtNum(m.utilizRate,1)}%</td>
+    </tr>`).join('');
+
+  const costRows = res.empty ? '' : [
+    ['Mão de obra', res.personCostTotal],
+    ['Insumos', res.suppliesCost],
+    ['Uniformes', res.uniformCostMo],
+    ['Equipamentos', res.equipCost],
+    ['Overhead', res.overheadCost],
+  ].map(([l,v]) => `
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:10px">
+      <span style="color:#64748b">${l}</span>
+      <span style="font-weight:600;color:#0f172a">${fmtBRL(v)}</span>
+    </div>`).join('');
+
+  const rSec = (title, body) => `
+    <div style="margin-bottom:28px">
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;
+          color:#3b82f6;margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid #e2e8f0">${title}</div>
+      ${body}
+    </div>`;
+
+  el.innerHTML = `
+    <div class="flex jus-b items-c mb-20">
+      <div>
+        <div class="sec-title">Relatório Executivo</div>
+        <div class="sec-sub">Preview do documento · Exportação via jsPDF</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary" onclick="exportJSON()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exportar JSON
+        </button>
+        <button class="btn btn-primary" onclick="generatePDF()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Gerar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div style="background:#dde3ea;border-radius:var(--r-lg);padding:40px;display:flex;justify-content:center">
+      <div style="width:680px;background:#fff;border-radius:4px;box-shadow:0 12px 48px rgba(0,0,0,.18);overflow:hidden">
+
+        <!-- Capa -->
+        <div style="background:linear-gradient(130deg,#0c1222 0%,#1a3050 60%,#0c1222 100%);
+            padding:52px 52px 40px;position:relative;min-height:210px;display:flex;flex-direction:column;justify-content:flex-end">
+          <div style="position:absolute;top:0;left:0;width:5px;height:100%;background:#3b82f6"></div>
+          <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;
+              background:radial-gradient(circle,rgba(59,130,246,.18),transparent 70%);pointer-events:none"></div>
+          <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:3px;
+              color:rgba(255,255,255,.32);margin-bottom:10px">Estudo de Dimensionamento Operacional</div>
+          <div style="font-size:26px;font-weight:800;color:#fff;letter-spacing:-0.5px;line-height:1.2">
+            ${p.client || 'Projeto sem nome'}</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.45);margin-top:5px">${p.unit || 'Unidade não definida'}</div>
+          <div style="display:flex;gap:28px;margin-top:22px;padding-top:16px;
+              border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap">
+            ${[['Responsável',p.responsible||'—'],['Data',p.date?new Date(p.date+'T12:00').toLocaleDateString('pt-BR'):'—'],
+               ['Colaboradores',res.empty?'—':String(res.totalColabors)],['Custo Mensal',res.empty?'—':fmtBRL(res.totalCostMo)]
+              ].map(([l,v])=>`<div>
+                <div style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.28)">${l}</div>
+                <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.72);margin-top:2px">${v}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- Corpo -->
+        <div style="padding:40px 52px">
+          ${kpiBoxes ? `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:30px">${kpiBoxes}</div>` : ''}
+
+          ${rSec('Resumo Executivo',
+            `<p style="font-size:11px;color:#475569;line-height:1.85">${summary}</p>`)}
+
+          ${res.empty ? '' : rSec('Dimensionamento por Área', `
+            <table style="width:100%;border-collapse:collapse">
+              <thead>
+                <tr style="background:#0f172a">
+                  ${['Área','Tipo','m²','Freq.','P.Efetiva','h/dia','Colab.','Util.'].map(h=>
+                    `<th style="padding:7px 9px;text-align:left;color:#fff;font-weight:700;font-size:8px;letter-spacing:.4px">${h}</th>`
+                  ).join('')}
+                </tr>
+              </thead>
+              <tbody>${areaTableRows}</tbody>
+              <tfoot>
+                <tr style="background:#f1f5f9;border-top:2px solid #e2e8f0">
+                  <td colspan="2" style="padding:7px 9px;font-weight:700;font-size:10px">TOTAL</td>
+                  <td style="padding:7px 9px;font-weight:700;font-size:10px;text-align:right">${fmtNum(res.totalM2,0)}</td>
+                  <td></td><td></td>
+                  <td style="padding:7px 9px;font-weight:700;font-size:10px;text-align:right">${fmtNum(res.totalHrsNeeded,2)}h</td>
+                  <td style="padding:7px 9px;font-weight:700;font-size:10px;text-align:center">${res.totalColabors}</td>
+                  <td style="padding:7px 9px;font-weight:700;font-size:10px;text-align:center">${fmtNum(res.loadRate,1)}%</td>
+                </tr>
+              </tfoot>
+            </table>`)}
+
+          ${res.empty ? '' : rSec('Análise de Custos', `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div>
+                ${costRows}
+                <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:11px;
+                    font-weight:700;border-top:2px solid #e2e8f0;margin-top:4px">
+                  <span>Total Mensal</span><span style="color:#3b82f6">${fmtBRL(res.totalCostMo)}</span>
+                </div>
+              </div>
+              <div style="background:#f8fafc;border-radius:8px;padding:14px;font-size:10px">
+                ${[['Custo / m²',fmtBRL(res.costPerM2)],['Custo / hora',fmtBRL(res.costPerHr)],
+                   ['Custo / colaborador',fmtBRL(res.totalCostMo/res.totalColabors)],
+                   ['Produtiv. média',fmtNum(res.prodMedia,0)+' m²/h']
+                  ].map(([l,v])=>`
+                  <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                    <span style="color:#64748b">${l}</span>
+                    <span style="font-weight:700;color:#0f172a">${v}</span>
+                  </div>`).join('')}
+              </div>
+            </div>`)}
+
+          ${rSec('Premissas Adotadas', `
+            <div style="font-size:10px;color:#475569;line-height:2.1">
+              • Jornada efetiva: <strong>${op.effectiveTime}h</strong>
+                (total: ${op.workday}h · pausas: ${op.breaks}h · deslocamentos: ${op.displacement}h)<br>
+              • Início do turno: <strong>${op.startTime}</strong><br>
+              • Fórmula: <strong>N = A ÷ (P_efetiva × J)</strong>
+                onde P_efetiva = P_nominal ÷ Complexidade<br>
+              • Colaboradores arredondados para o inteiro superior (⌈teto⌉)<br>
+              • Base: <strong>22 dias úteis/mês</strong> ·
+                Overhead: <strong>${(op.overhead*100).toFixed(0)}%</strong> sobre subtotal
+            </div>`)}
+
+          ${conclusion ? rSec('Conclusão Técnica',
+            `<p style="font-size:11px;color:#475569;line-height:1.85">${conclusion}</p>`) : ''}
+
+          <!-- Assinatura -->
+          <div style="margin-top:32px;padding-top:20px;border-top:1px solid #e2e8f0;
+              display:flex;justify-content:space-between;align-items:flex-end">
+            <div style="font-size:9px;color:#94a3b8;line-height:1.8">
+              OperaX · Engenharia Operacional de Facilities<br>
+              Gerado em ${new Date().toLocaleDateString('pt-BR')}
+            </div>
+            <div style="text-align:right">
+              <div style="min-width:200px;border-bottom:1px solid #94a3b8;margin-bottom:4px;
+                  padding-bottom:14px;font-size:11px;font-weight:600;color:#0f172a">
+                ${p.responsible || ''}
+              </div>
+              <div style="font-size:9px;color:#94a3b8">Responsável Técnico · Assinatura</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-20">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      O PDF exportado inclui <strong>todas as páginas</strong>: capa, resumo executivo, dimensionamento por área, análise de custos${AppState.scenarios.length>0?', cenários simulados':''} e conclusão técnica com espaço para assinatura.
+    </div>
+  `;
+}
+
+/* ═══════════════════════════════════════════════
+   TEXTOS AUTOMÁTICOS
+═══════════════════════════════════════════════ */
+function generateSummaryText(res) {
+  const p  = AppState.project;
+  const op = AppState.operation;
+  const st = res.loadRate >= 96 ? 'em sobrecarga operacional, requerendo ampliação imediata da equipe'
+           : res.loadRate >= 86 ? 'com carga elevada, demandando monitoramento contínuo'
+           : 'dentro dos parâmetros operacionais recomendados';
+  return `O presente estudo analisa o dimensionamento da equipe de facilities para `
+    + `${p.client||'o cliente'}${p.unit?' — unidade '+p.unit:''}. `
+    + `Foram avaliadas ${res.metrics.length} área(s) operacional(is), totalizando ${fmtNum(res.totalM2,0)} m² `
+    + `de superfície a ser atendida. Com base na fórmula N = A ÷ (P_efetiva × J) e jornada efetiva de `
+    + `${op.effectiveTime}h/dia, o dimensionamento aponta a necessidade de ${res.totalColabors} colaborador(es), `
+    + `resultando em uma carga operacional de ${fmtNum(res.loadRate,1)}% — ${st}. `
+    + `O custo operacional mensal estimado é de ${fmtBRL(res.totalCostMo)}, equivalente a `
+    + `${fmtBRL(res.costPerM2)}/m² atendido, com produtividade média ponderada de ${fmtNum(res.prodMedia,0)} m²/h.`;
+}
+
+function generateConclusionText(res) {
+  const p  = AppState.project;
+  const op = AppState.operation;
+  const rec = res.loadRate >= 96
+    ? `A carga de ${fmtNum(res.loadRate,1)}% indica sobrecarga. Recomenda-se contratar ao menos 1 colaborador adicional para garantir qualidade e sustentabilidade operacional.`
+    : res.loadRate >= 86
+    ? `A carga de ${fmtNum(res.loadRate,1)}% está elevada. Recomenda-se plano de contingência para absenteísmo e revisão das frequências em períodos de pico.`
+    : `A carga de ${fmtNum(res.loadRate,1)}% está dentro dos parâmetros ideais, com margem adequada para absorver variações de demanda e absenteísmo eventual.`;
+  return `Com base nas informações fornecidas, conclui-se que a operação de facilities de `
+    + `${p.client||'o cliente'} requer ${res.totalColabors} colaborador(es) para atender `
+    + `${res.metrics.length} área(s), totalizando ${fmtNum(res.totalM2,0)} m². ${rec} `
+    + `O investimento mensal de ${fmtBRL(res.totalCostMo)} (${fmtBRL(res.costPerM2)}/m²) inclui `
+    + `mão de obra, insumos, equipamentos e overhead de ${(op.overhead*100).toFixed(0)}%. `
+    + `Os valores constituem estimativa técnica baseada nas premissas declaradas e devem ser `
+    + `validados em campo antes da implantação definitiva.`;
+}
+
+/* ═══════════════════════════════════════════════
+   PDF — HELPERS jsPDF
+═══════════════════════════════════════════════ */
+function pdfPageHeader(doc, title, subtitle, W, ML) {
+  doc.setFillColor(12, 18, 34);
+  doc.rect(0, 0, W, 30, 'F');
+  doc.setFillColor(59, 130, 246);
+  doc.rect(0, 0, 4, 30, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(255, 255, 255);
+  doc.text(title, ML, 13);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(148, 163, 184);
+  doc.text(subtitle, ML, 22);
+  doc.text('OperaX · Dimensionamento Operacional', W - 18, 13, { align: 'right' });
+}
+
+function pdfSecTitle(doc, title, y, ML, CW) {
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(59, 130, 246);
+  doc.text(title, ML, y);
+  doc.setDrawColor(59, 130, 246);
+  doc.setLineWidth(0.35);
+  doc.line(ML, y + 2, ML + CW, y + 2);
+  doc.setLineWidth(0.1);
+  doc.setDrawColor(226, 232, 240);
+}
+
+function pdfFooter(doc, W, H, ML, page, total) {
+  doc.setFillColor(59, 130, 246);
+  doc.rect(0, H - 2.5, W, 2.5, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(148, 163, 184);
+  doc.text('OperaX · Engenharia Operacional de Facilities', ML, H - 5);
+  doc.text(`${page} / ${total}`, W - 18, H - 5, { align: 'right' });
+}
+
+/* ═══════════════════════════════════════════════
+   PDF — GERAÇÃO COMPLETA
+═══════════════════════════════════════════════ */
+function generatePDF() {
+  if (!window.jspdf) {
+    showToast('err', 'jsPDF não carregado', 'Verifique sua conexão e recarregue a página.');
+    return;
+  }
+  const btn = document.getElementById('btn-pdf');
+  if (btn) { btn.innerHTML = '<span class="spin"></span> Gerando...'; btn.disabled = true; }
+
+  setTimeout(() => {
+    try { _generatePDF(); }
+    catch(e) { showToast('err', 'Erro ao gerar PDF', e.message); console.error(e); }
+    finally {
+      if (btn) {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Gerar PDF';
+        btn.disabled = false;
+      }
+    }
+  }, 80);
+}
+
+function _generatePDF() {
+  const { jsPDF }  = window.jspdf;
+  const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+  const res = calcAll();
+  const p   = AppState.project;
+  const op  = AppState.operation;
+  const W   = 210, H = 297, ML = 18, MR = 18;
+  const CW  = W - ML - MR;
+
+  /* ── CAPA ── */
+  doc.setFillColor(12, 18, 34);
+  doc.rect(0, 0, W, H, 'F');
+  doc.setFillColor(59, 130, 246);
+  doc.rect(0, 0, 5, H, 'F');
+  // Accent circle
+  doc.setFillColor(30, 58, 95);
+  doc.circle(W - 20, 40, 60, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('ESTUDO DE DIMENSIONAMENTO OPERACIONAL DE FACILITIES', ML + 2, 46);
+
+  doc.setDrawColor(59, 130, 246);
+  doc.setLineWidth(0.4);
+  doc.line(ML + 2, 49, ML + 2 + 120, 49);
+  doc.setLineWidth(0.1);
+
+  doc.setFontSize(28);
+  doc.setTextColor(255, 255, 255);
+  const clientLines = doc.splitTextToSize(p.client || 'Projeto sem nome', CW - 20);
+  doc.text(clientLines, ML + 2, 68);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(13);
+  doc.setTextColor(148, 163, 184);
+  doc.text(p.unit || 'Unidade não definida', ML + 2, 68 + clientLines.length * 11 + 3);
+
+  // Meta strip
+  const metaY = H - 52;
+  doc.setFillColor(20, 35, 65);
+  doc.rect(0, metaY - 4, W, 44, 'F');
+
+  const metaItems = [
+    { l: 'RESPONSÁVEL', v: p.responsible || '—' },
+    { l: 'DATA', v: p.date ? new Date(p.date+'T12:00').toLocaleDateString('pt-BR') : '—' },
+    { l: 'COLABORADORES', v: res.empty ? '—' : String(res.totalColabors) },
+    { l: 'CUSTO MENSAL', v: res.empty ? '—' : fmtBRL(res.totalCostMo) },
+  ];
+  const mColW = CW / metaItems.length;
+  metaItems.forEach(({ l, v }, i) => {
+    const x = ML + 2 + i * mColW;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(l, x, metaY + 5);
+    doc.setFontSize(10.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text(v, x, metaY + 14);
+  });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(71, 85, 105);
+  doc.text('OperaX · Engenharia Operacional de Facilities', ML + 2, H - 7);
+  doc.text('Documento gerado automaticamente — uso técnico e comercial', ML + 2, H - 3);
+
+  /* ── PÁG 2 — RESUMO + PREMISSAS ── */
+  doc.addPage();
+  pdfPageHeader(doc, 'RESUMO EXECUTIVO', 'Indicadores Principais e Status Operacional', W, ML);
+
+  let y = 40;
+
+  if (!res.empty) {
+    // KPI boxes (2×2)
+    const kpis = [
+      { l: 'Colaboradores Necessários', v: String(res.totalColabors), s: `${fmtNum(res.colaborFrac,2)} fracionados` },
+      { l: 'Área Total Atendida',       v: `${fmtNum(res.totalM2,0)} m²`, s: `${res.metrics.length} áreas` },
+      { l: 'Carga Operacional',          v: `${fmtNum(res.loadRate,1)}%`, s: res.loadRate>=96?'SOBRECARGA':res.loadRate>=86?'ATENÇÃO':'OPERACIONAL' },
+      { l: 'Custo Mensal Total',         v: fmtBRL(res.totalCostMo), s: `${fmtBRL(res.costPerM2)}/m²` },
+    ];
+    const bW = (CW - 4) / 2, bH = 26;
+    kpis.forEach(({ l, v, s }, i) => {
+      const bx = ML + (i%2) * (bW + 4), by = y + Math.floor(i/2) * (bH + 4);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(bx, by, bW, bH, 2, 2, 'F');
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(bx, by, bW, bH, 2, 2, 'S');
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(148, 163, 184);
+      doc.text(l.toUpperCase(), bx + 6, by + 8);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(15, 23, 42);
+      doc.text(v, bx + 6, by + 19);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+      doc.setTextColor(res.loadRate>=96&&i===2?[239,68,68]:res.loadRate>=86&&i===2?[245,158,11]:[100,116,139]);
+      doc.text(s, bx + 6, by + 24);
+    });
+    y += 2 * (bH + 4) + 10;
+  }
+
+  pdfSecTitle(doc, 'ANÁLISE OPERACIONAL', y, ML, CW);
+  y += 9;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  const sumLines = doc.splitTextToSize(res.empty ? 'Nenhuma área configurada.' : generateSummaryText(res), CW);
+  doc.text(sumLines, ML, y);
+  y += sumLines.length * 4.2 + 10;
+
+  // Load bar
+  if (!res.empty) {
+    pdfSecTitle(doc, 'STATUS OPERACIONAL', y, ML, CW);
+    y += 8;
+    doc.setFillColor(226, 232, 240);
+    doc.roundedRect(ML, y, CW, 5, 2, 2, 'F');
+    const fc = res.loadRate>=96?[239,68,68]:res.loadRate>=86?[245,158,11]:[16,185,129];
+    doc.setFillColor(...fc);
+    doc.roundedRect(ML, y, CW * Math.min(res.loadRate/100,1), 5, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...fc);
+    doc.text(`${fmtNum(res.loadRate,1)}% de utilização da capacidade instalada (${res.totalColabors} colab. × ${op.effectiveTime}h)`, ML, y + 10);
+    y += 20;
+  }
+
+  pdfSecTitle(doc, 'PREMISSAS ADOTADAS', y, ML, CW);
+  y += 9;
+  const premissas = [
+    `Jornada efetiva: ${op.effectiveTime}h/dia  (total: ${op.workday}h · pausas: ${op.breaks}h · deslocamentos: ${op.displacement}h)`,
+    `Início do turno: ${op.startTime}`,
+    `Fórmula: N = A ÷ (P_efetiva × J)   onde   P_efetiva = P_nominal ÷ Complexidade`,
+    `Colaboradores arredondados para o inteiro superior (teto)`,
+    `Base de custo: 22 dias úteis/mês  ·  Overhead de ${(op.overhead*100).toFixed(0)}% aplicado sobre subtotal operacional`,
+  ];
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(71, 85, 105);
+  premissas.forEach((txt, i) => { doc.text(`•  ${txt}`, ML + 2, y + i * 5.5); });
+
+  /* ── PÁG 3 — TABELA DE ÁREAS ── */
+  if (!res.empty) {
+    doc.addPage();
+    pdfPageHeader(doc, 'DIMENSIONAMENTO POR ÁREA', 'Fórmula N = A ÷ (P_efetiva × J) aplicada individualmente', W, ML);
+
+    doc.autoTable({
+      startY: 38,
+      margin: { left: ML, right: MR },
+      head: [['Área','Tipo','m²','Freq.','P.Nominal','P.Efetiva','h/passagem','h/dia','Colab.','Util.%']],
+      body: res.metrics.map(m => [
+        m.name||'—', m.typeLabel,
+        fmtNum(m.m2,0), `${m.freq}×`,
+        `${fmtNum(m.prod,0)} m²/h`, `${fmtNum(m.prodEff,0)} m²/h`,
+        `${fmtNum(m.hrsPerClean,2)}h`, `${fmtNum(m.hrsDayTotal,2)}h`,
+        m.colaborReq, `${fmtNum(m.utilizRate,1)}%`,
+      ]),
+      foot: [['TOTAL GERAL','',`${fmtNum(res.totalM2,0)} m²`,'','','','',`${fmtNum(res.totalHrsNeeded,2)}h`,res.totalColabors,`${fmtNum(res.loadRate,1)}%`]],
+      styles:          { fontSize: 7.5, cellPadding: 3, font: 'helvetica', textColor: [71,85,105] },
+      headStyles:      { fillColor: [15,23,42], textColor: [255,255,255], fontSize: 7, fontStyle: 'bold', cellPadding: 3.5 },
+      footStyles:      { fillColor: [248,250,252], textColor: [15,23,42], fontStyle: 'bold', lineWidth: 0.3, lineColor: [226,232,240] },
+      alternateRowStyles: { fillColor: [248,250,252] },
+      columnStyles: {
+        0: { fontStyle: 'bold', textColor: [15,23,42] },
+        5: { textColor: [59,130,246], fontStyle: 'bold' },
+        8: { fontStyle: 'bold', textColor: [59,130,246], halign: 'center' },
+        9: { halign: 'center' },
+      },
+    });
+  }
+
+  /* ── PÁG 4 — CUSTOS ── */
+  if (!res.empty) {
+    doc.addPage();
+    pdfPageHeader(doc, 'ANÁLISE DE CUSTOS', 'Composição do Custo Operacional Mensal', W, ML);
+
+    doc.autoTable({
+      startY: 38,
+      margin: { left: ML, right: MR },
+      head: [['Categoria de Custo', 'Valor Mensal (R$)', '% do Total']],
+      body: [
+        ['Mão de obra (salário + benefícios)', fmtBRL(res.personCostTotal), `${(res.personCostTotal/res.totalCostMo*100).toFixed(1)}%`],
+        ['Insumos e produtos de limpeza',      fmtBRL(res.suppliesCost),    `${(res.suppliesCost/res.totalCostMo*100).toFixed(1)}%`],
+        ['Uniformes (amortizado 12 meses)',    fmtBRL(res.uniformCostMo),   `${(res.uniformCostMo/res.totalCostMo*100).toFixed(1)}%`],
+        ['Equipamentos (mensal)',               fmtBRL(res.equipCost),       `${(res.equipCost/res.totalCostMo*100).toFixed(1)}%`],
+        ['Subtotal operacional',               fmtBRL(res.subtotal),        '—'],
+        [`Overhead (${(op.overhead*100).toFixed(0)}% sobre subtotal)`, fmtBRL(res.overheadCost), `${(res.overheadCost/res.totalCostMo*100).toFixed(1)}%`],
+      ],
+      foot: [['TOTAL MENSAL', fmtBRL(res.totalCostMo), '100%']],
+      styles:          { fontSize: 9, cellPadding: 3.5, font: 'helvetica', textColor: [71,85,105] },
+      headStyles:      { fillColor: [15,23,42], textColor: [255,255,255], fontStyle: 'bold', fontSize: 8 },
+      footStyles:      { fillColor: [59,130,246], textColor: [255,255,255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248,250,252] },
+      columnStyles:    { 1: { fontStyle: 'bold', textColor: [15,23,42] }, 2: { halign: 'center' } },
+    });
+
+    let cy = doc.lastAutoTable.finalY + 14;
+    pdfSecTitle(doc, 'INDICADORES FINANCEIROS', cy, ML, CW);
+    cy += 9;
+
+    const inds = [
+      ['Custo por m² / mês', fmtBRL(res.costPerM2)],
+      ['Custo por hora trabalhada', fmtBRL(res.costPerHr)],
+      ['Custo por colaborador / mês', fmtBRL(res.totalCostMo/res.totalColabors)],
+      ['Produtividade média ponderada', `${fmtNum(res.prodMedia,0)} m²/h`],
+      ['Horas totais / mês (equipe completa)', `${fmtNum(res.totalColabors * op.effectiveTime * 22, 0)}h`],
+    ];
+    inds.forEach(([l, v], i) => {
+      const ry = cy + i * 9.5;
+      if (i%2===0) { doc.setFillColor(248,250,252); doc.rect(ML, ry-3, CW, 9, 'F'); }
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(71,85,105);
+      doc.text(l, ML+4, ry+2.5);
+      doc.setFont('helvetica','bold'); doc.setTextColor(15,23,42);
+      doc.text(v, ML+CW-4, ry+2.5, { align:'right' });
+    });
+  }
+
+  /* ── PÁG 5 — CENÁRIOS (se houver) ── */
+  const validScenarios = AppState.scenarios.filter(s => s.results);
+  if (validScenarios.length > 0 && !res.empty) {
+    doc.addPage();
+    pdfPageHeader(doc, 'SIMULAÇÃO DE CENÁRIOS', 'Comparativo de Alternativas Operacionais', W, ML);
+
+    doc.autoTable({
+      startY: 38,
+      margin: { left: ML, right: MR },
+      head: [['Cenário','Descrição','Colab.','Carga','Custo Mensal','Custo/m²']],
+      body: validScenarios.map(sc => [
+        sc.name, sc.description||'—', String(sc.results.totalColabors),
+        `${fmtNum(sc.results.loadRate,1)}%`, fmtBRL(sc.results.totalCostMo), fmtBRL(sc.results.costPerM2),
+      ]),
+      styles:          { fontSize: 8.5, cellPadding: 3.5, font: 'helvetica', textColor: [71,85,105] },
+      headStyles:      { fillColor: [15,23,42], textColor: [255,255,255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [248,250,252] },
+      columnStyles:    { 0: { fontStyle:'bold', textColor:[15,23,42] } },
+    });
+  }
+
+  /* ── ÚLTIMA PÁG — CONCLUSÃO + ASSINATURA ── */
+  doc.addPage();
+  pdfPageHeader(doc, 'CONCLUSÃO TÉCNICA', 'Recomendações e Responsabilidade Técnica', W, ML);
+
+  let lastY = 40;
+  if (!res.empty) {
+    pdfSecTitle(doc, 'ANÁLISE E RECOMENDAÇÕES', lastY, ML, CW);
+    lastY += 9;
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(71,85,105);
+    const cLines = doc.splitTextToSize(generateConclusionText(res), CW);
+    doc.text(cLines, ML, lastY);
+    lastY += cLines.length * 4.5 + 14;
+  }
+
+  // Signature box
+  pdfSecTitle(doc, 'RESPONSÁVEL TÉCNICO', lastY, ML, CW);
+  lastY += 9;
+  doc.setFillColor(248,250,252);
+  doc.roundedRect(ML, lastY, CW, 42, 3, 3, 'F');
+  doc.setDrawColor(226,232,240);
+  doc.roundedRect(ML, lastY, CW, 42, 3, 3, 'S');
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(15,23,42);
+  doc.text(p.responsible || '—', ML+10, lastY+16);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(100,116,139);
+  doc.text('Responsável Técnico', ML+10, lastY+23);
+  doc.text(`Data: ${p.date ? new Date(p.date+'T12:00').toLocaleDateString('pt-BR') : '___/___/______'}`, ML+10, lastY+30);
+
+  doc.setDrawColor(100,116,139);
+  doc.setLineWidth(0.4);
+  doc.line(ML+CW-80, lastY+32, ML+CW-8, lastY+32);
+  doc.setLineWidth(0.1);
+  doc.setFontSize(7.5); doc.setTextColor(148,163,184);
+  doc.text('Assinatura', ML+CW-72, lastY+38);
+
+  lastY += 55;
+  // Disclaimer
+  doc.setFillColor(248,250,252); doc.rect(ML, lastY, CW, 22, 'F');
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(148,163,184);
+  const disc = 'Este documento foi gerado automaticamente pelo OperaX — Plataforma de Dimensionamento Operacional de Facilities. Os cálculos são baseados nas premissas e dados informados pelo responsável técnico. Recomenda-se validação em campo antes da implantação definitiva.';
+  const dLines = doc.splitTextToSize(disc, CW-8);
+  doc.text(dLines, ML+4, lastY+6);
+
+  /* ── Numeração de páginas (exceto capa) ── */
+  const nPages = doc.getNumberOfPages();
+  for (let i = 2; i <= nPages; i++) {
+    doc.setPage(i);
+    pdfFooter(doc, W, H, ML, i - 1, nPages - 1);
+  }
+
+  const fname = `OperaX_${(p.client||'Projeto').replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fname);
+  showToast('ok', 'PDF exportado!', fname);
+}
+
+/* ═══════════════════════════════════════════════
+   INICIALIZAÇÃO
+═══════════════════════════════════════════════ */
+function init() {
+  loadState();
+  updateBadges();
+  document.getElementById('sb-client-name').textContent =
+    AppState.project.client || 'Nenhum projeto';
+  renderOverview();
+}
+
+init();
+</script>
+</body>
+</html>
